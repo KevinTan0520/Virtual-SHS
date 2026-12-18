@@ -161,7 +161,15 @@ export function plants(model) {
     rect(-92, 34, -68, 86),
   ];
   const obstacles = model.obstacles.map((o) => ({ ...o, ...bounds(o.p) }));
+  const reserved = (x, z) =>
+    (x > -114 && x < -86 && z > -162 && z < -134) ||
+    (x > 13.1 && x < 31.9 && z > 101.8 && z < 124) ||
+    (x > 31.9 && x < 43.7 && z > 113 && z < 124) ||
+    (x > -287 && x < -265 && z > -34 && z < -19) ||
+    (x > -348 && x < -299 && z > -95 && z < -68) ||
+    (x > -317 && x < -281 && z > -40 && z < 31);
   const free = (x, z, r = 1) =>
+    !reserved(x, z) &&
     !obstacles.some(
       (o) => x >= o.l - r && x <= o.r + r && z >= o.t - r && z <= o.b + r && within(x, z, o, r),
     ) &&

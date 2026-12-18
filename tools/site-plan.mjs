@@ -3,6 +3,7 @@ import { campus, rect } from '../src/geo.js';
 import { ground, PIER } from '../src/terrain.js';
 import { createCampus } from '../src/scene.js';
 import { nameFor } from '../src/buildings.js';
+import { umbrellaPoints } from '../src/lawson.js';
 
 const out = new URL('../docs/', import.meta.url);
 mkdirSync(out, { recursive: true });
@@ -202,6 +203,11 @@ for (const [x, z, t] of [
   [99, -194, '甄陶楼'],
 ])
   label(x, z, t);
+for (const [x, z] of umbrellaPoints) dot(x, z, 1.52, '#2874b4');
+label(22.4, 119.7, '校内罗森', 4.6);
+shape(rect(-309.45, 6.33, -284.35, 30.59), '#77ad99');
+for (const x of [-303, -290.82]) shape(rect(x - 4.5, 9.46, x + 4.5, 27.46), '#6099b2', '#eff2d9', 0.52);
+label(-296.9, 18.46, '排球场', 5.33);
 for (const [x, z, t] of [
   [68, 57, '先棉堂'],
   [94, -87, '工程楼'],

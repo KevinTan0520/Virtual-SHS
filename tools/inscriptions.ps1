@@ -2,7 +2,7 @@
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Drawing
 $family = [System.Drawing.FontFamily]::new("Noto Serif SC SemiBold")
-$chars = "上海市中学龙门楼先棉堂兴大礼逸夫工程念慈甄陶红西图书信息心网球美术体育馆校史陈列音乐剧餐厅国际部办公卧亭羽毛游泳"
+$chars = "上海市中学龙门楼先棉堂兴大礼逸夫工程念慈甄陶红西图书信息心网球美术体育馆校史陈列音乐剧餐厅国际部办公卧亭羽毛游泳本食罗森欢迎您"
 $data = [ordered]@{}
 foreach ($chr in $chars.ToCharArray()) {
     $p = [System.Drawing.Drawing2D.GraphicsPath]::new()

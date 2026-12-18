@@ -98,9 +98,9 @@ test('Deterministic vegetation, including mobile and desktop collision footprint
   }
 });
 
-test('34 destinations, 2 overviews, pin links and lookup aliases', () => {
-  assert.equal(places.length, 34);
-  assert.equal(new Set(allPlaces.map((d) => d.id)).size, 36);
+test('36 destinations, 2 overviews, pin links and lookup aliases', () => {
+  assert.equal(places.length, 36);
+  assert.equal(new Set(allPlaces.map((d) => d.id)).size, 38);
   for (const d of places) {
     assert.equal(searchPlaces(d.name)[0].id, d.id);
     for (const id of d.codes) assert.equal(byMesh.get(String(id)), d);

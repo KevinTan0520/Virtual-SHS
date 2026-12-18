@@ -466,10 +466,6 @@ export function westGallery(g) {
     for (let j = 0; j <= 5; j++)
       g.post(C.grey, -402 + s * 3.64, 4.1 - j * 0.804, -114 + j * 1.536, 0.049, 1.04);
   }
-  // Elevated terrace heading out to the courts.
-  g.box(C.cream, -328.6, 3.68, -86.86, 53.34, 0.44, 6.34);
-  g.box(0xdea536, -328.6, 4.12, -86.86, 53.4, 0.06, 6.28);
-  for (let i = 0; i < 7; i++) g.box(westWall, -344 + i * 7, 0, -86.8, 0.6, 3.72, 0.6);
 }
 
 export function badminton(g, d) {
@@ -487,49 +483,6 @@ export function badminton(g, d) {
     ],
     9.06,
   );
-}
-
-export function gym(g, d) {
-  // Fan-shaped main volume with a lower south entrance and long gallery east.
-  g.prism(stone(0xe4d7ae), d.p, 0, 6.69, [], 0xa2aaa3);
-  const fan = [
-    [-304.4, -78.3],
-    [-292.08, -93.16],
-    [-284.32, -87.88],
-    [-278.1, -82.82],
-    [-273.49, -77.05],
-    [-270.43, -69.32],
-    [-269.31, -61.54],
-    [-271.11, -51.18],
-    [-275.49, -42.92],
-    [-283.84, -26.84],
-    [-292.93, -22.04],
-    [-303.62, -38.97],
-  ];
-  g.prism(stone(0xe9ddb9), fan, 0.2, 16.42, [], 0x65696b);
-  g.box(stone(0xece3c5), -302.5, 0, -58.28, 21.28, 17.65, 38.55);
-  g.box(0x464747, -302.5, 17.63, -58.28, 21.83, 0.37, 39.05);
-  g.line(C.ivory, fan, 16.46, 0.3, 0.38, true);
-  for (let i = 0; i < 15; i++) g.box(0x55575a, -312 + i * 1.4, 18, -58.28, 0.075, 0.065, 38.92);
-  facades(g, fan, (w, x, z, i) => {
-    if (i === 0 || x < -298) return;
-    g.box(C.concrete, -w / 2, 0, 0.14, 0.34, 16.57, 0.39);
-    g.box(C.warm, 0, 12.39, 0.29, w, 0.54, 0.82);
-    windowBay(g, 0, 12.95, 0.19, w - 0.5, 2.48, { bars: Math.ceil(w / 1.8), transom: 0, sill: false });
-  });
-  g.frame(-255.98, -26.65, 0.005, () => {
-    for (let i = 0; i < 9; i++) {
-      windowBay(g, (i - 4) * 5.68, 0.66, 0.13, 4.83, 5.05, { glass: C.pane, frame: 0x8f9b9c, bars: 4 });
-      g.box(C.ivory, (i - 4.5) * 5.68, 0.03, 0.47, 0.5, 6.64, 1.19);
-    }
-    g.box(C.ivory, 0, 6.53, 0.23, 55, 0.55, 1.94);
-  });
-  g.frame(-312.98, -58.21, Math.PI * 0.5, () => {
-    g.box(C.cream, 0, 0, 0.1, 29.46, 6.69, 2.1);
-    windowBay(g, 0, 0.28, 1.21, 25.42, 5.53, { bars: 15, glass: C.deep });
-    canopy(g, 0, 1.31, 27.19, 1.7, 6.1);
-    inscription(g, '体育馆', 0, 10, 0.24, 1.43, false, C.bronze, 1.75);
-  });
 }
 
 export function tennis(g, d) {

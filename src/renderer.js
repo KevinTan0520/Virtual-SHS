@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { campus, random } from './geo.js';
+import { campus, random, bounds } from './geo.js';
 import { WATER_LEVEL } from './terrain.js';
 import { shared, surface, skyVertex, skyFragment, waterShader } from './shaders.js';
 import { contactPass } from './ambient.js';
 import { leavesGeometry, leavesTexture } from './canopy.js';
 import { smaller } from './low-detail.js';
+import { createCharacter } from './character.js';
 
 function geometry(part) {
   const g = new THREE.BufferGeometry();
@@ -30,6 +31,49 @@ function noiseTexture() {
   tex.generateMipmaps = true;
   tex.needsUpdate = true;
   return tex;
+}
+
+// An InstancedMesh has just one bounding sphere for the whole campus. Compact
+// its visible matrices on camera changes, without changing the collider list.
+function visibilityBatch(mesh, leaves) {
+  const source = mesh.instanceMatrix.array.slice();
+  const count = mesh.count,
+    matrix = new THREE.Matrix4();
+  mesh.geometry.computeBoundingSphere();
+  const sphere = mesh.geometry.boundingSphere.clone();
+  if (leaves) {
+    leaves.geometry.computeBoundingSphere();
+    sphere.union(leaves.geometry.boundingSphere);
+  }
+  const instances = Array.from({ length: count }, (_, i) => {
+    matrix.fromArray(source, i * 16);
+    return sphere.clone().applyMatrix4(matrix);
+  });
+  const current = Int32Array.from({ length: count }, (_, i) => i);
+  const reflected = new THREE.Sphere();
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  return (frustum, mirror) => {
+    let n = 0,
+      changed = false;
+    for (let i = 0; i < count; i++) {
+      const bound = instances[i];
+      if (frustum && !frustum.intersectsSphere(bound)) {
+        if (!mirror) continue;
+        reflected.copy(bound);
+        reflected.center.y = 2 * WATER_LEVEL - reflected.center.y;
+        if (!frustum.intersectsSphere(reflected)) continue;
+      }
+      if (current[n] !== i) {
+        current[n] = i;
+        mesh.instanceMatrix.array.set(source.subarray(i * 16, i * 16 + 16), n * 16);
+        changed = true;
+      }
+      n++;
+    }
+    mesh.count = n;
+    if (leaves) leaves.count = n;
+    if (changed) mesh.instanceMatrix.needsUpdate = true;
+  };
 }
 
 function contactSheet(model, showPlants) {
@@ -112,6 +156,22 @@ export function createRenderer(canvas, model, { lite = false } = {}) {
   const hemi = new THREE.HemisphereLight(0xe0eefb, 0xf0d8b8, 1.84);
   const skyLight = new THREE.AmbientLight(0xfff7f0, 0.18);
   scene.add(sun, sun.target, hemi, skyLight);
+  const player = createCharacter();
+  // Static campus shadows stay cached. This contact patch follows the rider.
+  const shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 1),
+    new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      vertexShader:
+        'varying vec2 q; void main(){q=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader:
+        'varying vec2 q; void main(){gl_FragColor=vec4(.025,.036,.05,.36*pow(max(0.,1.-dot(q,q)),2.));}',
+    }),
+  );
+  shadow.rotation.order = 'YXZ';
+  shadow.rotation.x = -Math.PI / 2;
+  scene.add(player.root, shadow);
   const sunDir = { value: new THREE.Vector3() },
     twilight = { value: 0 },
     clockS = { value: 0 },
@@ -163,6 +223,19 @@ export function createRenderer(canvas, model, { lite = false } = {}) {
   base.position.y = -1.99;
   scene.add(base);
   const buildingMeshes = [];
+  const boom = new THREE.Raycaster(),
+    hits = [];
+  // The walking surface handles horizontal obstacles. Check the actual geometry
+  // above the player as well, including shop eaves and the underside of stairs.
+  function cameraLimit(x, y, z, dx, dy, dz) {
+    boom.ray.origin.set(x, y, z);
+    boom.ray.direction.set(dx, dy, dz);
+    boom.far = boom.ray.direction.length();
+    boom.ray.direction.normalize();
+    hits.length = 0;
+    boom.intersectObjects(buildingMeshes, false, hits);
+    return hits.length ? Math.max(0, (hits[0].distance - 0.2) / boom.far) : 1;
+  }
   function add(mesh, d) {
     let layer = layers[d.layer];
     if (!layer) {
@@ -196,6 +269,8 @@ export function createRenderer(canvas, model, { lite = false } = {}) {
     side: THREE.DoubleSide,
   });
   foliage.onBeforeCompile = material.onBeforeCompile;
+  const batches = [],
+    frustum = new THREE.Frustum();
   for (const d of model.instances) {
     const geo = geometry(lite ? smaller(d) : d),
       mesh = new THREE.InstancedMesh(geo, material, d.transforms.length);
@@ -208,12 +283,14 @@ export function createRenderer(canvas, model, { lite = false } = {}) {
     });
     mesh.computeBoundingSphere();
     add(mesh, d);
+    let leaves;
     if (d.layer === 'trees' && !lite) {
-      const leaves = new THREE.InstancedMesh(leavesGeometry(d), foliage, d.transforms.length);
+      leaves = new THREE.InstancedMesh(leavesGeometry(d), foliage, d.transforms.length);
       leaves.instanceMatrix = mesh.instanceMatrix;
       leaves.computeBoundingSphere();
       add(leaves, { ...d, cast: false });
     }
+    batches.push(visibilityBatch(mesh, leaves));
   }
   const geo = mergeGeometries(ponds);
   geo.translate(0, -WATER_LEVEL, 0);
@@ -230,6 +307,13 @@ export function createRenderer(canvas, model, { lite = false } = {}) {
   water.material.uniforms.seconds = clockS;
   water.material.uniforms.warmth = twilight;
   const mirrorRender = water.onBeforeRender.bind(water);
+  const lakeBoxes = campus.lakes.map(({ p }) => {
+    const { l, t, r, b } = bounds(p);
+    return new THREE.Box3(
+      new THREE.Vector3(l, WATER_LEVEL - 0.1, t),
+      new THREE.Vector3(r, WATER_LEVEL + 0.1, b),
+    );
+  });
   let distanceToWater = 0,
     waterDirty = true;
   water.onBeforeRender = (r, s, c) => {
@@ -286,11 +370,28 @@ export function createRenderer(canvas, model, { lite = false } = {}) {
     post?.setSize(canvas.width, canvas.height);
     waterDirty = true;
   }
-  function render(camera, t, changed = true) {
+  function render(camera, t, changed = true, nav) {
+    if (nav) {
+      player.update(nav);
+      shadow.visible = player.root.visible;
+      shadow.position.copy(player.root.position);
+      shadow.position.y += 0.014;
+      shadow.rotation.y = player.root.rotation.y;
+      shadow.scale.set(1.26, nav.mode === 'bike' ? 2.55 : 1.06, 1);
+    }
     clockS.value = t;
     const { x, y, z } = camera.position;
     distanceToWater = Math.min(Math.hypot(x + 46, z - 57, y), Math.hypot(x + 200, z + 62, y));
     if (changed) waterDirty = true;
+    // On a shadow refresh the sun needs every caster, including those behind
+    // the observer. Mirrored bounds account for the second camera by the lakes.
+    const full = renderer.shadowMap.needsUpdate;
+    frustum.setFromProjectionMatrix(
+      matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+    );
+    water.visible = lakeBoxes.some((box) => frustum.intersectsBox(box));
+    const mirror = water.visible && !lite && distanceToWater < 146 && clay.value < 0.5;
+    for (const batch of batches) batch(full ? null : frustum, mirror);
     scene.fog.density = (post ? 0.00096 : 0.00142) / (1 + Math.max(y - 15, 0) * 0.0039);
     if (post) post.draw(scene, camera);
     else renderer.render(scene, camera);
@@ -300,6 +401,7 @@ export function createRenderer(canvas, model, { lite = false } = {}) {
     scene,
     layers,
     buildingMeshes,
+    cameraLimit,
     resize,
     render,
     setStyle,

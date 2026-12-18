@@ -1,10 +1,10 @@
 import { campus, clamp, inside, near, within, bounds, dist, mix, TAU } from './geo.js';
 import { axis, whole, places } from './places.js';
+import { Motion, angleDelta } from './movement.js';
 
-const onFoot = (mode) => mode === 'walk' || mode === 'bike';
+export const onFoot = (mode) => mode === 'walk' || mode === 'bike';
 const ease = (f) => f * f * f * (10 + f * (6 * f - 15));
-const shortest = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
-const heightFor = (mode) => (mode === 'bike' ? 1.77 : 1.64);
+const heightFor = (mode) => (mode === 'bike' ? 1.57 : 1.64);
 const cap = (f, r) => clamp(f, -r, r);
 const floorKey = (x, z) => Math.floor(x / 10) + ',' + Math.floor(z / 10);
 
@@ -21,13 +21,14 @@ export class WalkSurface {
     }
   }
   // NaN represents an impassable point. The bridge supersedes the water collision.
-  floor(x, z, prev = 0) {
+  floor(x, z, prev = 0, bike = false) {
     const r = 0.29;
     let y = 0.087,
       bridge = false,
       extension = false;
     for (const o of this.blocks) {
       if (x < o.l - r || z < o.t - r || x > o.r + r || z > o.b + r) continue;
+      if (prev >= o.height || prev < o.base) continue;
       if (within(x, z, o, r)) return NaN;
     }
     if (this.trees) {
@@ -49,10 +50,21 @@ export class WalkSurface {
           y = f.y;
         }
       } else if (inside(x, z, f.p)) {
+        if (f.stairs && bike) return NaN;
         if (f.y === 0.09) extension = true;
-        if (f.ramp) {
+        if (f.flight) {
+          const [[a, b], [c, d]] = f.flight;
+          const u = c - a,
+            v = d - b;
+          const along = clamp(((x - a) * u + (z - b) * v) / (u * u + v * v), 0, 1);
+          // At an exact riser edge, use the lower tread even after floating-point transforms.
+          const level = f.steps ? Math.ceil(along * f.steps - 1e-8) / f.steps : along;
+          const rise = mix(f.base, f.y, level);
+          if (Math.abs(prev - rise) < 0.54) y = Math.max(y, rise);
+          else if (rise < prev + 2.07 || f.base < 1) return NaN;
+        } else if (f.ramp) {
           const [index, a, b] = f.ramp;
-          const rise = f.y * clamp(((index ? z : x) - a) / (b - a), 0, 1);
+          const rise = mix(f.base ?? 0, f.y, clamp(((index ? z : x) - a) / (b - a), 0, 1));
           y = Math.max(y, rise);
         } else if (f.y < 0.9 || prev >= f.y - 0.53) y = Math.max(y, f.y);
         if (f.y === 0.36) bridge = true;
@@ -71,27 +83,33 @@ export class WalkSurface {
     if (x > -346 && x < -268 && z > -160 && z < -96) y = Math.max(0.151, y);
     return y;
   }
-  nearest(x, z, max = 86) {
-    let y = this.floor(x, z);
+  nearest(x, z, max = 86, bike = false) {
+    let y = this.floor(x, z, 0, bike);
     if (Number.isFinite(y)) return [x, y, z];
     for (let r = 0.55; r <= max; r += r < 4 ? 0.5 : 1.5) {
       const n = clamp(Math.ceil(r * 4), 12, 72);
       for (let j = 0; j < n; j++) {
         const u = x + Math.sin((TAU * j) / n) * r,
           v = z + Math.cos((TAU * j) / n) * r;
-        y = this.floor(u, v);
+        y = this.floor(u, v, 0, bike);
         if (Number.isFinite(y)) return [u, y, v];
       }
     }
     return [0, 0.087, 34];
   }
-  move(p, dx, dz) {
-    const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.202));
+  move(p, dx, dz, heading) {
+    if (!dx && !dz) return;
+    const rolling = heading !== undefined;
+    const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.16));
     dx /= n;
     dz /= n;
     const attempt = (x, z) => {
-      const y = this.floor(x, z, p.ground);
+      const y = this.floor(x, z, p.ground, rolling);
       if (!Number.isFinite(y) || y > p.ground + 0.46 || y < p.ground - 0.65) return false;
+      if (rolling) {
+        const front = this.floor(x + Math.sin(heading) * 0.62, z - Math.cos(heading) * 0.62, y, true);
+        if (!Number.isFinite(front) || Math.abs(front - y) > 0.49) return false;
+      }
       p.x = x;
       p.z = z;
       p.ground = y;
@@ -99,6 +117,7 @@ export class WalkSurface {
     };
     for (let i = 0; i < n; i++) {
       if (attempt(p.x + dx, p.z + dz)) continue;
+      if (rolling) return;
       if (dx !== 0) attempt(p.x + dx, p.z);
       if (dz !== 0) attempt(p.x, p.z + dz);
     }
@@ -186,11 +205,17 @@ export class Navigation {
     this.lift = 0;
     this.speed = 1;
     this.reduced = false;
+    this.driver = new Motion();
+    this.settings = { sensitivity: 1, invertX: false, invertY: false, bob: true };
+    this.third = false;
+    this.showBody = false;
   }
   release() {
     this.held.clear();
     this.stick = [0, 0];
     this.lift = 0;
+    this.driver.stop();
+    this.dirty = true;
   }
   fit(aspect) {
     this.aspect = aspect;
@@ -199,15 +224,26 @@ export class Navigation {
   }
   stationPose(place, mode) {
     const o = place;
+    const portrait = this.aspect < 0.94 ? o.portrait : null;
     if (onFoot(mode)) {
-      const [x, y, z] = this.walk.nearest(...o.walk);
+      const [x, y, z] = this.walk.nearest(...(portrait?.walk ?? o.walk), 86, mode === 'bike');
       const target = o === axis || o === whole ? [0, 7.82, 6] : o.look;
-      const pose = sight([x, y + heightFor(mode), z], target, 64);
+      const pose = sight(
+        [x, y + heightFor(mode), z],
+        target,
+        mode === 'bike' ? 76 : (portrait?.walkFov ?? 68),
+      );
       pose.ground = y;
-      pose.pitch = cap(pose.pitch, 0.47);
+      pose.pitch = mode === 'bike' ? -0.125 : cap(pose.pitch, 0.38);
       return pose;
     }
     const aspect = this.aspect;
+    if (portrait) {
+      // Keep the same horizontal span on tall phones, without pulling into foliage.
+      const half = (portrait.fov * Math.PI) / 360;
+      const fov = (360 / Math.PI) * Math.atan(Math.tan(half) * clamp(0.46 / aspect, 0.74, 1.16));
+      return sight(portrait.eye, portrait.look, fov);
+    }
     if (o === axis && aspect < 0.8) return sight([5, 135, 246], [0, 3, -7], mode === 'fly' ? 54 : 46);
     const cfg = sight(o.eye, o.look, mode === 'fly' ? 54 : 42);
     if (o === whole) return frameCampus(cfg, aspect);
@@ -220,6 +256,7 @@ export class Navigation {
   }
   flyTo(dest, seconds = 0.86) {
     this.release();
+    this.driver.reset(dest.yaw);
     if (this.reduced || seconds === 0) {
       this.motion = null;
       this.pose = dest;
@@ -240,8 +277,18 @@ export class Navigation {
     this.place = null;
     this.station = false;
     if (onFoot(this.mode)) {
-      const [u, h, v] = this.walk.nearest(x, z);
-      this.flyTo({ ...this.pose, x: u, y: h + heightFor(this.mode), z: v, ground: h, pitch: 0 }, 0.76);
+      const [u, h, v] = this.walk.nearest(x, z, 86, this.mode === 'bike');
+      this.flyTo(
+        {
+          ...this.pose,
+          x: u,
+          y: h + heightFor(this.mode),
+          z: v,
+          ground: h,
+          pitch: this.mode === 'bike' ? -0.125 : 0,
+        },
+        0.76,
+      );
     } else {
       const next = { ...this.pose, pitch: -0.72, fov: 44 };
       orbitPose(next, [x, 1, z], 115);
@@ -253,9 +300,18 @@ export class Navigation {
     const old = this.mode,
       p = this.pose;
     if (onFoot(old) && onFoot(mode)) {
+      this.takeControl();
+      this.release();
+      if (
+        mode === 'bike' &&
+        !Number.isFinite(this.walk.floor(this.pose.x, this.pose.z, this.pose.ground, true))
+      )
+        return false;
       this.mode = mode;
-      this.pose.y = p.ground + heightFor(mode);
-      if (this.motion) this.motion.dest.y = this.motion.dest.ground + heightFor(mode);
+      this.pose.y = this.pose.ground + heightFor(mode);
+      this.pose.fov = mode === 'bike' ? 76 : 68;
+      this.pose.pitch = mode === 'bike' ? -0.125 : 0;
+      this.driver.reset(this.pose.yaw);
       this.dirty = true;
       return;
     }
@@ -267,8 +323,15 @@ export class Navigation {
     const [x, , z] = old === 'orbit' ? aim(p) : [p.x, 0, p.z];
     const next = { ...p };
     if (onFoot(mode)) {
-      const [u, h, v] = this.walk.nearest(x, z);
-      Object.assign(next, { x: u, y: h + heightFor(mode), z: v, ground: h, fov: 64, pitch: 0.028 });
+      const [u, h, v] = this.walk.nearest(x, z, 86, mode === 'bike');
+      Object.assign(next, {
+        x: u,
+        y: h + heightFor(mode),
+        z: v,
+        ground: h,
+        fov: mode === 'bike' ? 76 : 68,
+        pitch: mode === 'bike' ? -0.125 : 0.028,
+      });
     } else if (mode === 'fly') {
       Object.assign(next, { y: clamp(p.y, 19, 690), pitch: Math.min(p.pitch, -0.41), fov: 55 });
     } else {
@@ -291,17 +354,26 @@ export class Navigation {
     this.station = false;
     this.dirty = true;
   }
-  rotate(dx, dy) {
+  rotate(dx, dy, locked = false) {
+    if (!dx && !dy) return;
     this.takeControl();
     const p = this.pose;
+    const { sensitivity, invertX, invertY } = this.settings;
+    dx *= sensitivity * (invertX ? -1 : 1);
+    dy *= sensitivity * (invertY ? -1 : 1);
     if (this.mode === 'orbit') {
       const center = aim(p);
       p.yaw += dx * 0.005;
       p.pitch = clamp(p.pitch - dy * 0.0048, -1.553, -0.083);
       orbitPose(p, center, p.radius);
     } else {
-      p.yaw -= dx * 0.0047;
-      p.pitch = clamp(p.pitch + dy * 0.0045, -1.48, 1.48);
+      const k = locked ? 0.0023 : 0.0046;
+      p.yaw += dx * k;
+      p.pitch = clamp(p.pitch - dy * k, -1.48, 1.48);
+      if (this.mode === 'bike') {
+        this.driver.lookDelay = 1.05;
+        if (!this.third) p.yaw = this.driver.heading + cap(p.yaw - this.driver.heading, 1.94);
+      } else if (!this.third) this.driver.heading = p.yaw;
     }
   }
   faceNorth() {
@@ -340,7 +412,18 @@ export class Navigation {
   tick(dt) {
     const changed = this.dirty;
     this.dirty = false;
-    if (!this.motion && !this.held.size && !this.lift && !this.stick.some(Boolean)) return changed;
+    const settling =
+      onFoot(this.mode) && Math.abs(this.pose.y - this.pose.ground - heightFor(this.mode)) > 0.001;
+    if (
+      !this.motion &&
+      !this.held.size &&
+      !this.lift &&
+      !this.stick.some(Boolean) &&
+      !this.driver.active &&
+      !settling
+    )
+      return changed;
+    if (dt <= 0) return changed;
     if (this.motion) {
       const m = this.motion;
       m.elapsed += dt;
@@ -355,7 +438,7 @@ export class Navigation {
         t = 4 * q * (1 - q);
       for (const k of ['x', 'y', 'z', 'pitch', 'radius', 'fov']) this.pose[k] = mix(s[k], dest[k], q);
       this.pose.y += m.lift * t;
-      this.pose.yaw = s.yaw + shortest(s.yaw, dest.yaw) * q;
+      this.pose.yaw = s.yaw + angleDelta(s.yaw, dest.yaw) * q;
       this.pose.pitch -= t * Math.min(m.lift * 0.008, 0.36);
       return true;
     }
@@ -363,28 +446,32 @@ export class Navigation {
       p = this.pose;
     const c = Math.cos(p.yaw),
       s = Math.sin(p.yaw);
-    const slow = has('ShiftLeft') || has('ShiftRight');
+    const sprint = has('ShiftLeft') || has('ShiftRight');
     const u = has('KeyD') - has('KeyA') + this.stick[0],
       v = has('KeyW') - has('KeyS') - this.stick[1];
     const vx = has('ArrowRight') - has('ArrowLeft'),
       vy = has('ArrowUp') - has('ArrowDown');
     const norm = Math.max(1, Math.hypot(u, v));
-    if (vx || vy) this.rotate(vx * dt * (this.mode === 'orbit' ? 230 : -273), vy * dt * 217);
+    if (vx || vy) this.rotate(vx * dt * 263, -vy * dt * 240);
     if (this.mode === 'orbit') {
       if (u || v) this.pan((-u / norm) * dt * 360, (v / norm) * dt * 266, 800);
     } else if (onFoot(this.mode)) {
-      const distance = ((this.mode === 'bike' ? 7.62 : 3.21) * dt * (slow ? 1.96 : 1) * this.speed) / norm;
-      this.walk.move(p, (u * c + v * s) * distance, (u * s - v * c) * distance);
-      p.y = mix(p.y, p.ground + heightFor(this.mode), Math.min(1, dt * 24));
+      const n = Math.ceil(dt * 90);
+      for (let i = 0; i < n; i++) {
+        if (this.mode === 'bike')
+          this.driver.ride(this.walk, p, dt / n, u, clamp(v, -1, 1), has('Space'), sprint, this.speed);
+        else this.driver.walk(this.walk, p, dt / n, u, v, sprint, this.speed, this.third);
+      }
+      p.y = mix(p.y, p.ground + heightFor(this.mode), 1 - Math.exp(-dt * 20));
     } else {
-      const speed = (clamp(p.y * 0.49, 11, 132) * dt * (slow ? 2 : 1) * this.speed) / norm;
+      const speed = (clamp(p.y * 0.49, 11, 132) * dt * (sprint ? 2 : 1) * this.speed) / norm;
       p.x = clamp(p.x + speed * (u * c + v * s), -698, 365);
       p.z = clamp(p.z + speed * (u * s - v * c), -477, 339);
       p.y = clamp(p.y + speed * (this.lift + has('KeyE') + has('Space') - has('KeyQ')), 1.72, 870);
     }
     return true;
   }
-  updateCamera(camera) {
+  updateCamera(camera, cameraLimit) {
     const p = this.pose;
     if (this.mode === 'orbit' && !this.motion && !this.station && p.y < 32) {
       const blocked = () =>
@@ -406,6 +493,44 @@ export class Navigation {
     camera.position.set(p.x, p.y, p.z);
     camera.rotation.set(p.pitch, -p.yaw, 0, 'YXZ');
     camera.fov = p.fov;
+    this.showBody = false;
+    if (onFoot(this.mode) && !this.motion) {
+      const bike = this.mode === 'bike',
+        d = this.driver;
+      const effects = !this.reduced && this.settings.bob;
+      if (this.third) {
+        const pitch = clamp(p.pitch - (bike ? 0.12 : 0.23), -1.25, 0.26);
+        const radius = bike ? 3.94 : 3.67;
+        const length = Math.cos(pitch) * radius;
+        const dx = -Math.sin(p.yaw) * length,
+          dz = Math.cos(p.yaw) * length;
+        const dy = -Math.sin(pitch) * radius;
+        let f = cameraLimit?.(p.x, p.y - 0.27, p.z, dx, dy, dz) ?? 1;
+        // Pull the follow camera forward before crossing a wall, trunk or shore.
+        for (let i = 1; i <= Math.floor(20 * f); i++) {
+          if (!Number.isFinite(this.walk.floor(p.x + (dx * i) / 20, p.z + (dz * i) / 20, p.ground))) {
+            f = Math.max(0, (i - 1) / 20);
+            break;
+          }
+        }
+        if (radius * f > (bike ? 1.27 : 0.87)) {
+          this.showBody = true;
+          camera.position.set(p.x + dx * f, p.y - 0.27 + dy * f, p.z + dz * f);
+          camera.rotation.x = pitch;
+          camera.fov = clamp(p.fov - (bike ? 20 : 13), 33, 74);
+        }
+      }
+      if (!this.showBody) {
+        if (bike) {
+          const offset = 0.26 * d.lean;
+          camera.position.x += offset * Math.cos(d.heading) - 0.066 * Math.sin(d.heading);
+          camera.position.z += offset * Math.sin(d.heading) + 0.066 * Math.cos(d.heading);
+          camera.position.y -= 0.05;
+          camera.rotation.z = effects ? -d.lean * 0.19 : 0;
+        } else if (effects) camera.position.y += 0.021 * d.stride * Math.sin(d.step * 2);
+      }
+      if (effects) camera.fov += Math.min(4, Math.max(0, d.velocity - 2) * 0.64);
+    }
     camera.near = clamp(p.y * 0.0052, 0.085, 3.1);
     camera.far = 3400;
     camera.updateProjectionMatrix();

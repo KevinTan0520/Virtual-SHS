@@ -1,32 +1,51 @@
 # 上海中学 · 徐汇校区三维漫游
 
-[打开漫游](index.html)　·　[Blender 整校工程](model/Virtual-SHS.blend)　·　[通用 GLB](model/Virtual-SHS.glb)　·　[矢量总平面图](docs/campus-plan.svg)　·　[建筑校核表](docs/buildings.md)
+[打开漫游](index.html)　·　[个人仓库](https://github.com/KevinTan0520/Virtual-SHS)　·　[Blender 整校工程](model/Virtual-SHS.blend)　·　[通用 GLB](model/Virtual-SHS.glb)　·　[矢量总平面图](docs/campus-plan.svg)　·　[建筑校核表](docs/buildings.md)
 
 ![从南门上空看龙门楼、中兴湖和大礼堂](docs/views/axis.jpg)
 
 双击 **index.html**，用支持 WebGL 2 的浏览器打开。网页已内嵌模型生成程序和场地数据，单独复制这一个文件即可离线漫游。初始视角朝向龙门楼。按 **R** 看完整校区，按 **M** 打开地图，或按 **G** 输入楼名、别名或拼音。
 
-## 首版范围
+## 从地面出发
+
+电脑上按 **F** 从鸟瞰进入全屏步行，直接移动鼠标环顾。按 **2** 骑车，按 **V** 切换第一、第三人称。停车后转动视角可以绕车观察。**Tab** 释放鼠标，点击场景继续。**O** 或右上角齿轮打开操作设置。
+
+| [校服角色 · 步行动画 GLB](model/Student.glb) | [自行车与骑手 · 骑行动画 GLB](model/Rider.glb) |
+| --- | --- |
+| [![蓝白运动服积木角色](docs/views/student.jpg)](docs/views/student.jpg) | [![第三人称骑行](docs/views/rider.jpg)](docs/views/rider.jpg) |
+
+按 **G** 搜索下列地点。步行时可沿本部食堂两侧楼梯上到[中间平台](docs/views/stairs.jpg)，转向二楼，或从楼梯下方走到一层门前。体育馆北面的架空通道通往篮球场。南门东侧是校内罗森，沿蓝色阳伞桌之间的过道直走即可进店。
+
+| [本部食堂](index.html?view=dining&mode=walk) | [体育馆](index.html?view=gym&mode=walk) |
+| --- | --- |
+| [![食堂外楼梯](docs/views/dining.jpg)](docs/views/dining.jpg) | [![体育馆南侧门厅](docs/views/gym.jpg)](docs/views/gym.jpg) |
+| [校内罗森 · 步行](index.html?view=lawson&mode=walk) | [校内罗森 · 鸟瞰](index.html?view=lawson) |
+| [![便利店入口](docs/views/lawson.jpg)](docs/views/lawson.jpg) | [![罗森门前的蓝色阳伞桌](docs/views/umbrellas.jpg)](docs/views/umbrellas.jpg) |
+
+## 校区范围
 
 上海市上海中学徐汇校区，北至百色路、南至上中路。校界使用公开地图中连成一片的校园地块，南侧保留上海小学所在的缺口。校外浅色街坊仅在网页中作为参照。
 
 模型采用米制坐标，覆盖 56 个建筑轮廓、109 个校内交通要素、中兴湖与念慈湖。轮廓数含分翼、附楼和亭子。主楼群按校方影像分栋建模，西区采用 2024 年西楼投入使用后的布局。保留庭院、退台、架空连廊、岸线、桥面和主要运动场地。
 
-这是非官方室外模型。校内微地形、多数楼高和背立面含估算，室内尚未建模。逸夫楼暂按校方开放日照片复原，翻修后的外观待核。[资料来源与取舍](docs/sources.md)列明各处依据。
+这是非官方模型，以室外漫游为主。校内微地形、多数楼高和背立面含估算。罗森室内陈列和门前伞桌的数量、间距为示意，其他楼宇主要表现外观。逸夫楼暂按校方开放日照片复原，翻修后的外观待核。[资料来源与取舍](docs/sources.md)列明各处依据。
 
 ## 操作
 
 | 操作 | 键盘和鼠标 |
 | --- | --- |
 | 鸟瞰 | **0** 切入，左键旋转，右键平移，滚轮缩放。单击地标或主要楼体靠近，双击空地定位 |
-| 步行、骑行 | **1 / 2** 切换，WASD 移动，鼠标拖动环顾，按住 Shift 加速 |
+| 步行 | **1** 切入，WASD 移动，Shift 跑步，窗口模式按住鼠标拖动环顾 |
+| 骑行 | **2** 切入，W 踩踏，松开滑行，A / D 转车把，S 减速，空格急刹，Shift 加速。行进中环顾后视角逐渐回正 |
+| 人称 | **V** 切换。窗口默认第一人称步行、第三人称骑行。全屏优先用第一人称，近墙处跟随镜头会缩短距离 |
+| 操作设置 | **O** 打开，灵敏度可调至 25%–250%，水平和垂直视角可分别反转。可关闭步行起伏和骑行镜头倾斜。浏览器允许本地存储时自动记住设置 |
 | 飞行 | **3** 切入，WASD 水平移动，E 或空格上升，Q 下降 |
 | 查看建筑外形 | **T** 隐藏或恢复植被。右侧图层菜单可选白模、日光、夕照，或隐藏周边街区 |
 | 导览 | **P** 播放或暂停，底部地名和箭头可直接选视角 |
 | 显示 | **L** 切换地名，**H** 切换界面，**F** 全屏，**?** 查看帮助 |
 | 校园地图 | **M** 打开，点地标或空地，按 Esc 收起。**G** 搜索，方向键选结果，回车直达 |
 
-触屏可单指旋转、双指缩放和平移。进入步行或骑行后，左侧摇杆控制移动，右侧滑动环顾。设备未能启动 WebGL 2 时可使用内置平面图。
+浏览器限制鼠标锁定时仍可拖动环顾。触屏可单指旋转，双指缩放和平移。步行或骑行时左侧摇杆控制移动，右侧滑动环顾。骑行时前推加速，后拉刹车。点人像或眼睛图标切换人称。设备未能启动 WebGL 2 时可使用内置平面图。
 
 ## 视角
 
@@ -36,11 +55,12 @@
 | 龙门楼 | 隔湖看中兴楼 |
 | [![龙门楼步行视角](docs/views/longmen.jpg)](docs/views/longmen.jpg) | [![中兴湖岸](docs/views/lake.jpg)](docs/views/lake.jpg) |
 
-上排为 Blender 渲染，下排为网页实时画面。另见[中轴航拍视角](docs/views/aerial.jpg)、[甄陶楼](docs/views/zhentao.jpg)、[去植被白模](docs/views/massing.jpg)和[校园地图](docs/views/map.jpg)。
+上排为 Blender 渲染，下排为网页实时画面。另见[第一人称骑行](docs/views/handlebars.jpg)、[中轴航拍视角](docs/views/aerial.jpg)、[甄陶楼](docs/views/zhentao.jpg)、[去植被白模](docs/views/massing.jpg)和[校园地图](docs/views/map.jpg)。
 
 ## 继续建模
 
-- 在 Blender 中打开 `model/Virtual-SHS.blend`，展开「03 建筑与校门」，可按楼名选择。工程内置 36 台相机。按小键盘句点聚焦选中物体，按小键盘 0 查看活动相机。
+- 在 Blender 中打开 `model/Virtual-SHS.blend`，展开「03 建筑与校门」，可按楼名选择。工程内置 38 台相机，对应 36 个地点和 2 个总览视角。按小键盘句点聚焦选中物体，按小键盘 0 查看活动相机。
+- 角色和自行车为独立 GLB，导入 Blender 后可单独编辑四肢、车轮、车把、曲柄和脚踏。播放时间轴查看原地循环动作。网页按输入和实际移动距离实时计算动作。
 - `model/Virtual-SHS.glb` 保留米制位置、中文分组、材质、顶点色与共享树木网格。导入后启用材质预览或顶点色。
 - [编辑与重建说明](docs/editing.md)包含单栋楼从 Blender 回写网页、调整场地数据、运行验证和更新整校工程的方法。
 

@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { createCampus } from './scene.js';
 import { createRenderer } from './renderer.js';
-import { Navigation } from './navigation.js';
+import { Navigation, onFoot } from './navigation.js';
+import { controls } from './controls.js';
 import { createMini, directory } from './map.js';
 import { clamp, campus, inside } from './geo.js';
 import { axis, whole, places, placeById, byMesh, featured } from './places.js';
@@ -43,8 +44,8 @@ const map = directory(nav, model, { visit, choose, interrupt });
 const drawMini = createMini(nav, model);
 const labels = {
   orbit: '左键旋转　<span>·</span>　右键平移　<span>·</span>　滚轮缩放',
-  walk: 'WASD 移动　<span>·</span>　拖动环顾　<span>·</span>　Shift 加速',
-  bike: 'WASD 骑行　<span>·</span>　拖动环顾　<span>·</span>　Shift 加速',
+  walk: 'WASD 移动　<span>·</span>　Shift 跑步　<span>·</span>　F 全屏　<span>·</span>　V 切换人称',
+  bike: 'W 踩踏　<span>·</span>　A / D 转向　<span>·</span>　S 刹车　<span>·</span>　V 切换人称',
   fly: 'WASD 移动　<span>·</span>　E 上升　<span>·</span>　Q 下降',
 };
 const shortcuts = [
@@ -60,6 +61,10 @@ const shortcuts = [
   ['L', '地名标记'],
   ['H', '隐藏 / 显示界面'],
   ['F', '全屏'],
+  ['O', '操作设置'],
+  ['V', '切换人称'],
+  ['Tab', '释放鼠标'],
+  ['空格', '骑行急刹'],
   ['← ↑ ↓ →', '旋转视角'],
   ['− / +', '缩放或调整速度'],
 ];
@@ -91,7 +96,8 @@ function stopTour() {
   $('#progress').hidden = true;
   $('#caption').hidden = true;
 }
-function interrupt() {
+function interrupt(keepLock = false) {
+  if (keepLock !== true) input.unlock();
   nav.release();
   stopTour();
   closePops();
@@ -119,7 +125,9 @@ function nextStation(delta) {
   visit(placeById.get(featured[(i + delta + featured.length) % featured.length]));
 }
 function updateMode() {
+  const changed = document.body.dataset.mode !== nav.mode;
   document.body.dataset.mode = nav.mode;
+  input.modeChanged(changed);
   all('#modes button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === nav.mode)));
   $('#touch').hidden = nav.mode === 'orbit';
   all('#picks button').forEach((b) =>
@@ -158,7 +166,7 @@ function choose(x, z) {
   updateMode();
 }
 function switchMode(mode) {
-  interrupt();
+  interrupt(mode !== 'orbit');
   if (!view) {
     map.open(false);
     return;
@@ -168,8 +176,12 @@ function switchMode(mode) {
     else hint();
     return;
   }
-  nav.switch(mode);
+  if (nav.switch(mode) === false) {
+    announce('请先走下楼梯，再切换骑行');
+    return;
+  }
   updateMode();
+  if (document.fullscreenElement && mode !== 'orbit') input.lock();
   hint();
 }
 function changeStyle(mode) {
@@ -190,15 +202,6 @@ function toggleUI() {
   $('#restore').hidden = !uiHidden || !touch;
   closePops();
   nav.dirty = true;
-}
-async function fullscreen() {
-  try {
-    if (document.fullscreenElement) await document.exitFullscreen();
-    else if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
-    else toggleUI();
-  } catch {
-    announce('浏览器未允许全屏，可按 H 隐藏界面');
-  }
 }
 function showHelp() {
   interrupt();
@@ -241,11 +244,6 @@ function buildControls() {
     interrupt();
     nav.zoom(1 / 0.825);
   };
-  $('#fullscreen').onclick = fullscreen;
-  document.addEventListener('fullscreenchange', () => {
-    $('#fullscreen').innerHTML = icon(document.fullscreenElement ? 'collapse' : 'expand');
-    $('#fullscreen').setAttribute('aria-label', document.fullscreenElement ? '退出全屏' : '全屏');
-  });
   for (const [button, box] of [
     ['layers', 'settings'],
     ['where', 'picks'],
@@ -278,6 +276,7 @@ function buildControls() {
     });
     dialog.addEventListener('close', () => {
       nav.release();
+      input.sync();
       nav.dirty = true;
     });
   }
@@ -381,6 +380,7 @@ function placePins() {
 function refreshHud() {
   if (uiHidden) return;
   const p = nav.pose;
+  if (nav.mode === 'bike') $('#kmh').textContent = Math.round(nav.driver.velocity * 3.6);
   $('#compass svg').style.transform = 'rotate(' + (campus.rotation - (p.yaw * 180) / Math.PI) + 'deg)';
   if (!nav.station) {
     const { place, distance } = nav.nearestPlace();
@@ -403,12 +403,23 @@ function pickBuilding(x, y) {
 const active = new Map();
 let drag = null,
   hoverTime = 0;
+function clearDrag() {
+  for (const id of active.keys()) if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
+  active.clear();
+  drag = null;
+  canvas.classList.remove('pressing');
+  $('#stick span').style.transform = '';
+}
+const input = controls(canvas, nav, { touch, announce, interrupt, switchMode, clearDrag });
 function gestures() {
   canvas.oncontextmenu = (e) => e.preventDefault();
   canvas.addEventListener('pointerdown', (e) => {
-    if (!view) return;
+    if (!view || input.locked()) return;
     e.preventDefault();
-    interrupt();
+    if (e.pointerType === 'mouse' && input.captureClick()) return input.lock();
+    stopTour();
+    closePops();
+    $('#tip').classList.add('fade');
     canvas.focus({ preventScroll: true });
     hover = null;
     canvas.setPointerCapture(e.pointerId);
@@ -422,6 +433,7 @@ function gestures() {
     canvas.classList.add('pressing');
   });
   canvas.addEventListener('pointermove', (e) => {
+    if (input.locked()) return;
     if (!drag || !active.has(e.pointerId)) {
       if (e.pointerType === 'mouse' && nav.mode === 'orbit' && !tour && performance.now() - hoverTime > 85) {
         hoverTime = performance.now();
@@ -532,6 +544,7 @@ function keyboard() {
     const code = e.code;
     if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
     if (modal()) {
+      if (code === 'KeyO' && $('#preferences').open && !e.repeat) $('#preferences').close();
       if (view && code === 'KeyM' && $('#directory').open && e.target !== $('#query'))
         $('#directory').close();
       return;
@@ -541,9 +554,19 @@ function keyboard() {
       interrupt();
       return;
     }
-    if (code === 'Space' && e.target.tagName === 'BUTTON' && nav.mode !== 'fly') return;
+    if (code === 'Tab' && input.locked()) {
+      e.preventDefault();
+      interrupt();
+      return;
+    }
+    if (code === 'Space' && e.target.tagName === 'BUTTON' && !['fly', 'bike'].includes(nav.mode)) return;
     if (movement.includes(code)) {
-      if ((code === 'Space' || code === 'KeyE' || code === 'KeyQ') && nav.mode !== 'fly') return;
+      if (
+        (code === 'Space' || code === 'KeyE' || code === 'KeyQ') &&
+        nav.mode !== 'fly' &&
+        !(code === 'Space' && nav.mode === 'bike')
+      )
+        return;
       e.preventDefault();
       if (!e.repeat) {
         stopTour();
@@ -559,7 +582,9 @@ function keyboard() {
       map.open(code === 'KeyG');
     } else if (code === 'KeyR') visit(whole, 'orbit');
     else if (code === 'KeyH') toggleUI();
-    else if (code === 'KeyF') fullscreen();
+    else if (code === 'KeyF') input.fullscreen();
+    else if (code === 'KeyO') $('#options').click();
+    else if (code === 'KeyV' && onFoot(nav.mode)) $('#perspective').click();
     else if (code === 'KeyT') vegetation(!$('#showTrees').checked);
     else if (code === 'KeyL') {
       $('#showPins').checked = showLabels = !showLabels;
@@ -577,7 +602,6 @@ function keyboard() {
     }
   });
   window.addEventListener('keyup', (e) => nav.held.delete(e.code));
-  window.addEventListener('blur', () => nav.release());
 }
 function layout() {
   if (!view) return;
@@ -605,8 +629,8 @@ function frame(t) {
   const p = nav.pose;
   const nearWater = Math.min(Math.hypot(p.x + 46, p.z - 57, p.y), Math.hypot(p.x + 200, p.z + 62, p.y)) < 125;
   if (changed || (!modal() && !reduced && nearWater && t - lastFrame > (lite ? 115 : 55))) {
-    nav.updateCamera(camera);
-    view.render(camera, t / 1000, changed);
+    nav.updateCamera(camera, view.cameraLimit);
+    view.render(camera, t / 1000, changed, nav);
     lastFrame = t;
     if (changed) refreshHud();
   }
@@ -626,7 +650,8 @@ try {
   view = createRenderer(canvas, model, { lite });
   layout();
   window.addEventListener('resize', layout);
-  const d = placeById.get(query.get('view') || location.hash.substring(1)) || axis;
+  const viewId = query.get('view') || location.hash.substring(1);
+  const d = placeById.get(viewId === 'seating' ? 'lawson' : viewId) || axis;
   const mode = params.includes(query.get('mode')) ? query.get('mode') : 'orbit';
   nav.visit(d, mode, 0);
   if (['clay', 'dusk'].includes(query.get('style'))) changeStyle(query.get('style'));
@@ -638,10 +663,14 @@ try {
   }
   if (query.get('ui') === '0') toggleUI();
   updateMode();
+  if (onFoot(nav.mode) && query.has('third')) {
+    nav.third = query.get('third') === '1';
+    input.sync();
+  }
   hint();
   nav.tick(0);
-  nav.updateCamera(camera);
-  view.render(camera, 0, true);
+  nav.updateCamera(camera, view.cameraLimit);
+  view.render(camera, 0, true, nav);
   refreshHud();
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault();

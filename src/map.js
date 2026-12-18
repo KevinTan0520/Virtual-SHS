@@ -1,8 +1,9 @@
-import { campus, clamp, TAU, inside, within } from './geo.js';
+import { campus, clamp, TAU, inside, within, rect } from './geo.js';
 import { ground } from './terrain.js';
 import { whole, axis, places, searchPlaces, byMesh } from './places.js';
 import { aim } from './navigation.js';
 import { icon, placeIcon } from './icons.js';
+import { umbrellaPoints } from './lawson.js';
 
 const $ = (s) => document.querySelector(s);
 const colors = { 教学: '#205b4e', 文体: '#984f38', 园林: '#247073', 生活: '#676043', 校门: '#735533' };
@@ -53,6 +54,18 @@ export function baseMap(ctx, trees, mini = false) {
   }
   for (const l of campus.lakes) fill(l.p, '#73b9bc', [], '#5aa3a8', 1.27);
   line(campus.grounds.find((g) => g.kind === 'pier').p, '#fff8ea', 3.8);
+  fill(rect(-309.45, 6.33, -284.35, 30.59), '#77ad99');
+  for (const x of [-303, -290.82]) {
+    fill(rect(x - 4.5, 9.46, x + 4.5, 27.46), '#6099b2', [], '#fdfbf3', 0.65);
+    line(
+      [
+        [x - 5.2, 18.46],
+        [x + 5.2, 18.46],
+      ],
+      '#fdfbf3',
+      0.72,
+    );
+  }
   for (const { kind, p } of campus.grounds) {
     if (p.length < 3) continue;
     if (['soccer', 'basketball', 'swimming_pool', 'tennis'].includes(kind)) {
@@ -134,6 +147,13 @@ export function baseMap(ctx, trees, mini = false) {
     ctx.restore();
     fill(b.p, landmarks.has(b.id) ? '#d4a07e' : '#d4c4a7', b.holes, '#a79375', mini ? 1.8 : 0.92);
   }
+  if (!mini)
+    for (const [x, z] of umbrellaPoints) {
+      ctx.beginPath();
+      ctx.arc(x, z, 1.52, 0, TAU);
+      ctx.fillStyle = '#2874b4';
+      ctx.fill();
+    }
   ctx.beginPath();
   ctx.arc(0, 56.6, 7.3, 0, TAU);
   ctx.fillStyle = '#c99349';
@@ -288,7 +308,7 @@ export function directory(nav, model, { visit, choose, interrupt }) {
       const active = spot === focus,
         lw = ctx.measureText(spot.name).width + 13,
         lh = w < 420 ? 19 : 22;
-      const off = spot.id === 'nianci-lake' ? 13 : -14;
+      const off = spot.id === 'nianci-lake' ? 13 : spot.id === 'lawson' ? -39 : -14;
       const l = clamp(x - lw / 2, 3, w - lw - 3),
         t = clamp(y - lh * 0.5 + off, 4, h - lh - 3);
       ctx.beginPath();
@@ -305,6 +325,10 @@ export function directory(nav, model, { visit, choose, interrupt }) {
       const box = { spot, l, r: l + lw, t, b: t + lh };
       hit.push(box);
       boxes.push(box);
+      if (spot.id === 'lawson') {
+        ctx.fillStyle = colors[spot.kind];
+        ctx.fillRect(x - 0.6, t + lh, 1.2, y - 3 - (t + lh));
+      }
       ctx.fillStyle = active ? '#17483d' : '#fffef9ed';
       ctx.beginPath();
       ctx.roundRect(l, t, lw, lh, 5);

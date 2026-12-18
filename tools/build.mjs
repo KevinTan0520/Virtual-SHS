@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { createCampus } from '../src/scene.js';
 import { exportGLB } from './glb.mjs';
+import { exportActors } from './actors.mjs';
 
 const root = new URL('../', import.meta.url);
 const fromRoot = (s) => fileURLToPath(new URL(s, root));
@@ -37,4 +38,5 @@ if (!args.includes('--web')) {
   mkdirSync(fromRoot('model'), { recursive: true });
   const model = createCampus();
   console.log('model/Virtual-SHS.glb', exportGLB(model, fromRoot('model/Virtual-SHS.glb')));
+  await exportActors();
 }

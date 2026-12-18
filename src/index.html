@@ -34,8 +34,9 @@
     </nav>
     <div class="quick">
       <button id="find" class="glass search" title="搜索地点 · G" aria-label="搜索地点"><i data-icon="search"></i><span>搜索地点</span><kbd>G</kbd></button>
+      <button id="options" class="glass round" title="操作设置 · O" aria-label="操作设置" aria-haspopup="dialog"><i data-icon="gear"></i></button>
       <button class="glass round" id="help" aria-label="操作说明" title="操作说明 · ?"><i data-icon="help"></i></button>
-      <button class="glass round" id="fullscreen" aria-label="全屏" title="全屏 · F"><i data-icon="expand"></i></button>
+      <button class="glass round" id="fullscreen" aria-label="全屏" title="全屏漫游 · F"><i data-icon="expand"></i></button>
     </div>
   </header>
   <section class="hud side" aria-label="视图控制">
@@ -52,6 +53,7 @@
       <button id="minus" aria-label="缩小" title="缩小"><i data-icon="minus"></i></button>
     </div>
     <div class="glass column">
+      <button id="perspective" hidden title="切换人称 · V" aria-label="切换人称"><i data-icon="person"></i></button>
       <button id="reset" aria-label="全校总览" title="全校总览 · R"><i data-icon="fit"></i></button>
       <button id="layers" aria-label="图层与光照" title="图层与光照" aria-expanded="false"><i data-icon="layers"></i></button>
     </div>
@@ -83,12 +85,36 @@
   <div id="tip" class="hud" aria-live="polite"></div>
   <div id="caption" class="hud" aria-live="polite" hidden></div>
   <div id="toast" role="status"></div>
+  <div id="reticle" class="hud" aria-hidden="true" hidden></div>
+  <div id="rideInfo" class="hud" hidden><i data-icon="bike"></i><b id="kmh">0</b> km/h</div>
+  <div id="capture" class="hud" hidden>
+    <button class="glass" id="resume"><i data-icon="mouse"></i>点击继续漫游</button>
+  </div>
+  <div id="lockInfo" class="hud" hidden><kbd>Tab</kbd> 释放鼠标 <kbd>O</kbd> 设置 <span><kbd>V</kbd> 切换人称</span></div>
   <div id="touch" hidden class="hud">
     <div id="stick" aria-label="拖动摇杆移动"><span></span></div>
     <div id="elevator"><button data-lift="1" aria-label="上升"><i data-icon="up"></i></button><button data-lift="-1" aria-label="下降"><i data-icon="down"></i></button></div>
   </div>
-  <div id="credit" class="hud"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a><span>非官方模型</span></div>
+  <div id="credit" class="hud">
+    <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>
+    <span>非官方模型</span>
+    <a id="repo" href="https://github.com/KevinTan0520/Virtual-SHS" target="_blank" rel="noopener noreferrer" title="KevinTan0520 / Virtual-SHS" aria-label="在 GitHub 打开 KevinTan0520 的 Virtual-SHS 仓库">GitHub <i data-icon="diagonal"></i></a>
+  </div>
   <button id="restore" title="显示界面 · H" aria-label="显示界面" class="round glass" hidden><i data-icon="show"></i></button>
+  <dialog id="preferences" aria-labelledby="options-title">
+    <div class="dir-title"><h2 id="options-title">操作设置</h2><button class="round close-modal" aria-label="关闭设置"><i data-icon="close"></i></button></div>
+    <div class="options-body">
+      <label for="sensitivity">视角灵敏度 <output id="sensitivityValue" for="sensitivity">100%</output></label>
+      <input id="sensitivity" type="range" min="25" max="250" step="5" value="100">
+      <div class="switches">
+        <label>反转水平视角<input type="checkbox" id="invertX"></label>
+        <label>反转垂直视角<input type="checkbox" id="invertY"></label>
+        <label>步行起伏与骑行倾斜<input type="checkbox" id="bob" checked></label>
+      </div>
+      <p>按 F 进入全屏漫游，移动鼠标环顾。按 Tab 释放鼠标，按 V 切换第一、第三人称。</p>
+      <div class="actions"><button id="defaults">恢复默认</button><button id="done">完成</button></div>
+    </div>
+  </dialog>
   <dialog id="directory" aria-labelledby="dir-title">
     <div class="dir-title">
       <h2 id="dir-title">校园地图</h2>
@@ -118,12 +144,14 @@
     <div class="instructions-body">
       <div class="hints">
         <div><i data-icon="orbit"></i><b>鸟瞰</b><p>拖动旋转，右键拖动平移，滚轮缩放。触屏可用双指缩放和平移。点击楼体或地名切换视角。</p></div>
-        <div><i data-icon="walk"></i><b>步行与骑行</b><p>用 WASD 移动，拖动环顾。按住 Shift 加速。触屏用左侧摇杆移动，右侧滑动转向。</p></div>
+        <div><i data-icon="walk"></i><b>步行</b><p>WASD 移动，Shift 跑步。窗口中拖动环顾，按 F 全屏后直接移动鼠标转头，Tab 或 Esc 释放鼠标。按 V 切换人称，第三人称静止时可环绕角色。</p></div>
+        <div><i data-icon="bike"></i><b>骑行</b><p>W 踩踏，松开滑行，A / D 转车把，S 减速，空格急刹，Shift 加速。鼠标环顾，行进时视角会自动回正。触屏左侧摇杆前推加速、后拉刹车，右侧滑动环顾。</p></div>
         <div><i data-icon="fly"></i><b>飞行</b><p>WASD 水平移动，E 或空格上升，Q 下降。点击右侧罗盘转向正北。</p></div>
       </div>
       <div id="shortcuts"></div>
       <article><h3>上海市上海中学 · 徐汇校区</h3>
         <p>根据校方导览图、航拍与公开地图重建的非官方外观模型。场地以米为单位，层高、屋顶、微地形与植被含推算。校外浅色体块仅供辨认方位。</p>
+        <p><a href="https://github.com/KevinTan0520/Virtual-SHS" target="_blank" rel="noopener noreferrer">项目仓库 · KevinTan0520/Virtual-SHS</a></p>
         <p><a href="https://eng.shs.cn/School_Overview.htm" target="_blank" rel="noopener">校方导览图</a>　<a href="https://kfr.shs.cn/xyhj/cgss.htm" target="_blank" rel="noopener">场馆照片</a>　<a href="https://github.com/xiaoxiaowilliamwang/SJTU-Minhang" target="_blank" rel="noopener">参考项目</a></p>
         <p>地图 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · ODbL 1.0</p>
         <details><summary>开源许可</summary><pre>__NOTICES__</pre></details>

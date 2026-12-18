@@ -1,7 +1,7 @@
 // Pin at [x,z,h], a camera station [x,y,z], a walkable approach [x,z] and a sightline.
 // The map and free camera use the same local axes as the building meshes.
-function spot(id, name, kind, point, eye, walk, look, aliases = '', note = '', codes = []) {
-  return { id, name, kind, point, eye, walk, look, aliases, note, codes };
+function spot(id, name, kind, point, eye, walk, look, aliases = '', note = '', codes = [], portrait) {
+  return { id, name, kind, point, eye, walk, look, aliases, note, codes, portrait };
 }
 export const axis = spot(
   'axis',
@@ -318,13 +318,25 @@ export const places = [
     'gym',
     '体育馆',
     '文体',
-    [-294, -59, 18.01],
-    [-216, 47, -9],
-    [-329, -41.39],
-    [-284, 6.75, -56],
+    [-294, -59, 16.74],
+    [-319.8, 33.4, 25.2],
+    [-291.35, -5.6],
+    [-277.5, 5.61, -31.62],
     '体育中心 球馆 体育楼 gym tiyuguan',
-    '靠近田径场东北角，扇形主馆向东接低层长廊。',
+    '田径场东北角的深色屋顶高馆。南侧是凹入式门厅，北侧连廊通向篮球场。',
     [368388947, 1284115122],
+  ),
+  spot(
+    'volleyball',
+    '排球场',
+    '文体',
+    [-296.9, 18.46, 2.49],
+    [-330.14, 25.19, 30.22],
+    [-297.12, 3.68],
+    [-296.91, 1.37, 18.46],
+    '室外排球场 排球 paiqiuchang volleyball',
+    '位于体育馆南面、露天泳池北侧，两片球场之间留有通道。',
+    ['volleyball'],
   ),
   spot(
     'badminton',
@@ -351,16 +363,30 @@ export const places = [
     [368388942],
   ),
   spot(
+    'lawson',
+    '校内罗森',
+    '生活',
+    [22.45, 116.54, 4.1],
+    [30.75, 11.2, 98.1],
+    [22.46, 109.23],
+    [22.37, 1.65, 112.94],
+    '罗森 便利店 校内便利店 LAWSON 新上海中学店 南门小卖部 商店 luosen 蓝色阳伞 遮阳伞 伞桌',
+    '南门东侧是校内罗森，穿过蓝色阳伞下的桌椅就到店门口。',
+    [1028295609],
+    { eye: [26.12, 26.45, 102.4], look: [22.4, 1.47, 112.45], fov: 72, walk: [22.51, 107.12], walkFov: 81 },
+  ),
+  spot(
     'dining',
     '本部食堂',
     '生活',
     [-100, -186, 13.29],
-    [-65.62, 32, -132],
-    [-100, -151],
-    [-100, 5, -176],
+    [-111.5, 17.8, -129.6],
+    [-100, -140.4],
+    [-100, 4.5, -169.2],
     '餐厅 饭堂 食堂 shitang canteen',
-    '在宿舍区东北侧，主入口朝向南侧道路。',
+    '从草坪望向两层餐厅。可从两侧上楼，经中间平台转向二楼入口。',
     [368388943],
+    { eye: [-101.1, 18.3, -132.6], look: [-100, 4.5, -163.4], fov: 68 },
   ),
   spot(
     'cafeteria',
@@ -448,6 +474,9 @@ export const featured = [
   'nianci',
   'west',
   'track',
+  'gym',
+  'dining',
+  'lawson',
   'south',
 ];
 export function searchPlaces(s, category = '全部') {

@@ -110,6 +110,9 @@ async function run(page, touch) {
   const mode = () => page.getAttribute('body', 'data-mode');
   assert.equal(await title(), '校园中轴');
   assert.equal(await mode(), 'orbit');
+  assert.equal(await page.getAttribute('#repo', 'href'), 'https://github.com/KevinTan0520/Virtual-SHS');
+  assert.ok(await page.isVisible('#repo'));
+  assert.equal(await page.getAttribute('#repo', 'target'), '_blank');
   assert.ok((await page.locator('.pin:visible').count()) >= 2);
   await checkViewport(page);
   if (!touch) await shot(page, 'axis');
@@ -117,7 +120,7 @@ async function run(page, touch) {
   assert.equal(await title(), '全校总览');
   if (!touch) await shot(page, 'campus');
   await click('#mini');
-  assert.equal(await page.locator('#results button').count(), 36);
+  assert.equal(await page.locator('#results button').count(), 38);
   await click('[data-scale="1.3"]');
   await click('[data-scale="1"]');
   await click('#categories button:has-text("园林")');
@@ -146,6 +149,9 @@ async function run(page, touch) {
   await click('[data-dismiss]');
   await click('#modes [data-mode=walk]');
   assert.equal(await mode(), 'walk');
+  await click('#perspective');
+  assert.match(await page.getAttribute('#perspective', 'aria-label'), /第一人称/);
+  await click('#perspective');
   if (!touch) await shot(page, 'longmen');
   else assert.ok(await page.isVisible('#stick'));
   await page.keyboard.down('w');
@@ -153,6 +159,14 @@ async function run(page, touch) {
   await page.keyboard.up('w');
   await press('2');
   assert.equal(await mode(), 'bike');
+  assert.ok(await page.isVisible('#rideInfo'));
+  await checkViewport(page);
+  await click('#options');
+  assert.ok(await page.isVisible('#preferences'));
+  await click('#invertX');
+  await click('#defaults');
+  assert.equal(await page.isChecked('#invertX'), false);
+  await click('#done');
   await press('3');
   assert.equal(await mode(), 'fly');
   if (touch) {
@@ -195,6 +209,181 @@ async function run(page, touch) {
   console.log(touch ? 'touch layout' : 'desktop layout', 'passed');
 }
 
+async function checkControls(p) {
+  const press = (key) => p.keyboard.press(key);
+  const locked = async (active) => {
+    await p.waitForFunction(
+      (want) => !!document.pointerLockElement === want && document.body.classList.contains('locked') === want,
+      active,
+      { timeout: 5500 },
+    );
+  };
+  const compass = () =>
+    p.locator('#compass svg').evaluate((el) => parseFloat(el.style.transform.split('(')[1]));
+  const turn = async () => {
+    const before = await compass();
+    await p.mouse.move(510, 376);
+    await p.mouse.move(600, 370);
+    await render(p);
+    return (await compass()) - before;
+  };
+  await press('o');
+  await p.focus('#sensitivity');
+  await press('End');
+  assert.equal(await p.textContent('#sensitivityValue'), '250%');
+  await p.click('#invertX');
+  await p.click('#invertY');
+  await p.click('#bob');
+  await p.click('#done');
+  await p.reload();
+  await p.waitForSelector('#loading[hidden]', { state: 'attached' });
+  assert.equal(await p.inputValue('#sensitivity'), '250');
+  assert.equal(await p.isChecked('#invertX'), true);
+  assert.equal(await p.isChecked('#invertY'), true);
+  assert.equal(await p.isChecked('#bob'), false);
+  await p.mouse.move(510, 376);
+  await press('f');
+  await locked(true);
+  assert.equal(await p.getAttribute('body', 'data-mode'), 'walk');
+  assert.equal(await p.evaluate(() => !!document.fullscreenElement), true);
+  assert.equal(await p.isVisible('#reticle'), true);
+  await render(p);
+  const inverted = await turn();
+  assert.ok(inverted > 1, 'Expected inverted horizontal look, got ' + inverted);
+  await press('o');
+  await locked(false);
+  await p.click('#defaults');
+  assert.equal(await p.inputValue('#sensitivity'), '100');
+  await p.click('#done');
+  await p.click('#resume');
+  await locked(true);
+  await p.mouse.move(510, 376);
+  await render(p);
+  const normal = await turn();
+  assert.ok(normal < -1, 'Expected standard horizontal look, got ' + normal);
+  await press('v');
+  assert.equal(await p.isVisible('#reticle'), false);
+  await press('2');
+  await locked(true);
+  assert.ok(await p.isVisible('#reticle'));
+  await p.keyboard.down('w');
+  await p.waitForFunction(() => Number(document.querySelector('#kmh').textContent) > 3);
+  await p.keyboard.up('w');
+  await p.keyboard.down('Space');
+  await p.waitForFunction(() => Number(document.querySelector('#kmh').textContent) === 0);
+  await p.keyboard.up('Space');
+  await press('Tab');
+  await locked(false);
+  await p.click('#resume');
+  await locked(true);
+  await press('m');
+  await locked(false);
+  assert.ok(await p.isVisible('#directory'));
+  await p.click('#directory .close-modal');
+  await p.click('#view', { position: { x: 440, y: 425 } });
+  await locked(true);
+  await press('0');
+  await locked(false);
+  assert.equal(await p.getAttribute('body', 'data-mode'), 'orbit');
+  await press('1');
+  await locked(true);
+  await press('f');
+  await locked(false);
+  await p.waitForFunction(() => !document.fullscreenElement);
+  for (const [term, name] of [
+    ['LAWSON', '校内罗森'],
+    ['蓝色阳伞', '校内罗森'],
+    ['食堂', '本部食堂'],
+    ['体育馆', '体育馆'],
+  ]) {
+    await press('g');
+    await p.fill('#query', term);
+    await press('Enter');
+    await render(p);
+    assert.equal(await p.textContent('#current'), name);
+  }
+  console.log('Settings, pointer lock, fullscreen, motion, store and gym search passed');
+}
+
+async function featureImages() {
+  for (const [name, params, drag, scroll] of [
+    ['student', 'view=longmen&mode=walk&third=1', [603, 60], -96],
+    ['rider', 'view=longmen&mode=bike&third=1', [-528, -13], -116],
+    ['handlebars', 'view=axis&mode=bike&third=0'],
+    ['dining', 'view=dining&mode=walk'],
+    ['gym', 'view=gym&mode=walk'],
+    ['lawson', 'view=lawson&mode=walk'],
+    ['umbrellas', 'view=lawson'],
+  ]) {
+    const p = await open(1440, 900, false, '?ui=0&' + params);
+    if (drag) {
+      await p.mouse.move(720 - drag[0] / 2, 450);
+      await p.mouse.down();
+      await p.mouse.move(720 + drag[0] / 2, 450 + drag[1]);
+      await p.mouse.up();
+      await p.mouse.wheel(0, scroll);
+    }
+    await shot(p, name);
+    await p.close();
+  }
+}
+
+async function checkSmallScreens(page) {
+  await page.keyboard.press('2');
+  for (const [width, height] of [
+    [320, 568],
+    [375, 812],
+    [568, 320],
+    [844, 390],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await render(page);
+    await checkViewport(page);
+    await page.tap('#options');
+    const bounds = await page.locator('#done').boundingBox();
+    assert.ok(bounds.y >= 0 && bounds.y + bounds.height <= height, 'Unreachable settings at ' + width);
+    await page.tap('#done');
+    await page.tap('#where');
+    // The bicycle joystick and the right toolbar must not eat taps on the menu.
+    await page.tap('[data-pick=gym]', { timeout: 3000 });
+    assert.equal(await page.textContent('#current'), '体育馆');
+    await page.tap('#where');
+    await page.tap('[data-pick=lawson]', { timeout: 3000 });
+    assert.equal(await page.textContent('#current'), '校内罗森');
+  }
+}
+
+async function checkFallback() {
+  const p = await open(1080, 720, false, '?mode=walk&view=longmen');
+  await p.addInitScript(() => {
+    Object.defineProperty(HTMLCanvasElement.prototype, 'requestPointerLock', {
+      value: () => Promise.reject(new Error('lock denied')),
+    });
+    Object.defineProperty(window, 'localStorage', {
+      get() {
+        throw new Error('no storage');
+      },
+    });
+  });
+  await p.reload();
+  await p.waitForSelector('#loading[hidden]', { state: 'attached' });
+  await p.keyboard.press('f');
+  await p.waitForFunction(() => document.fullscreenElement && !document.pointerLockElement);
+  await render(p);
+  const heading = () => p.locator('#compass svg').evaluate((el) => el.style.transform);
+  const before = await heading();
+  await p.mouse.move(405, 290);
+  await p.mouse.down();
+  await p.mouse.move(510, 335);
+  await p.mouse.up();
+  await render(p);
+  assert.notEqual(await heading(), before);
+  await p.keyboard.press('o');
+  await p.click('#invertY');
+  assert.equal(await p.isChecked('#invertY'), true);
+  await p.close();
+}
+
 try {
   const desktop = await open(1440, 900);
   await run(desktop, false);
@@ -225,6 +414,7 @@ try {
     await render(phone);
     await checkViewport(phone);
   }
+  await checkSmallScreens(phone);
   await phone.close();
   const landing = await open(1440, 900, false, '?view=lake&mode=walk', false);
   assert.equal(await landing.textContent('#current'), '中兴湖');
@@ -240,6 +430,11 @@ try {
   const shading = await open(1366, 768, false, '?view=campus&ui=0&city=0');
   await checkShading(shading);
   await shading.close();
+  const controls = await open(1366, 768);
+  await checkControls(controls);
+  await controls.close();
+  await checkFallback();
+  if (update) await featureImages();
   assert.deepEqual(errors, []);
   assert.deepEqual(external, []);
   console.log('No browser errors or HTTP requests');

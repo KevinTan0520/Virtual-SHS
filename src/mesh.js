@@ -261,7 +261,7 @@ export class Model {
     draw(mesh);
     this.instances.push({ id, name, layer, ...mesh.finish(), transforms, ...props });
   }
-  solid(p, holes = [], height = 50) {
-    this.obstacles.push({ p, holes, height });
+  solid(p, holes = [], height = 50, base = -Infinity) {
+    this.obstacles.push({ p, holes, height, base });
   }
 }

@@ -4,6 +4,8 @@
 
 [单文件漫游](../index.html)直接运行。[Blender 工程](../model/Virtual-SHS.blend)和[整校 GLB](../model/Virtual-SHS.glb)都采用米制坐标，建筑带中文名称。网页从几何生成程序构建，与 GLB 共用几何数据。网页额外显示了周边街区、程序纹理、树叶细节和水面倒影。
 
+[步行角色](../model/Student.glb)与[骑手和自行车](../model/Rider.glb)各自保留一组原地循环动画。用 Blender 的 glTF 导入器打开后，可在时间轴播放。整校工程保留静态场景，角色可作为独立对象导入。
+
 - 模型原点在龙门楼附近，对应底图 WGS 84 经度 121.43349、纬度 31.14119。地图使用校园轴线方向，真北偏向图面右侧约 16.85°。
 - 网页和 GLB 采用 Y 向上，X 向图右，Z 向图下。Blender 工程采用 Z 向上。网页点 `[x, y, z]` 在 Blender 中为 `[x, -z, y]`。
 - 地图数组 `p` 只存平面坐标 `[x, z]`，`holes` 为内院轮廓。模型中各层的零点相同。[建筑校核表](buildings.md)可按名称查找底图编号及位置。
@@ -36,11 +38,11 @@ npm run preview
 
 | 命令 | 产物或检查 |
 | --- | --- |
-| `npm run build` | 依次更新铺地数据、离线 HTML、GLB、矢量总图和建筑校核表。保留已有 Blender 文件 |
+| `npm run build` | 依次更新铺地数据、离线 HTML、整校 GLB、两个动画 GLB、矢量总图和建筑校核表。保留已有 Blender 文件 |
 | `npm run web` | 使用当前数据快速重建网页 |
-| `npm run model` | 只更新 GLB |
-| `npm test` | 检查模型坐标、平面面积、相机、通行、地标检索和 glTF 规范，再用 GLTFLoader 读回 GLB |
-| `npm run preview` | 无界面启动本机 Chrome，检查离线打开、地标跳转、地图、键盘、触控尺寸和网络请求 |
+| `npm run model` | 只更新三个 GLB |
+| `npm test` | 检查坐标、面积、相机、地标、楼梯通行、骑行动力学与肢体接触。验证 glTF 规范并读回三个 GLB，试播角色动画 |
+| `npm run preview` | 无界面启动本机 Chrome，检查离线打开、地标、全屏与鼠标锁定、设置保存、设备尺寸、权限受限时的拖动操作和网络请求 |
 | `npm run screenshots` | 运行同样的浏览器检查，并把预览图写入 `docs/views/` |
 
 使用其他 Chromium 浏览器时可先在 PowerShell 中设置 `$env:SHS_BROWSER` 为浏览器可执行文件的完整路径。网页已内嵌运行资源，部署到静态服务器时也只需放置 `index.html`。
@@ -67,12 +69,15 @@ blender --background --disable-autoexec model/Virtual-SHS.blend --python-exit-co
 | [tools/plan.mjs](../tools/plan.mjs) | 路宽、补绘小径、广场和多边形裁切。地面更新后运行完整构建 |
 | [src/terrain.js](../src/terrain.js) | 地形、湖岸、亭桥、花坛和地面高度 |
 | [src/heritage.js](../src/heritage.js) | 龙门楼、先棉堂、中兴楼、大礼堂、办公楼、工程楼 |
-| [src/modern.js](../src/modern.js) | 甄陶楼、逸夫楼、念慈楼、西楼、运动场馆和连廊 |
+| [src/modern.js](../src/modern.js) | 甄陶楼、逸夫楼、念慈楼、西楼、网球中心和羽毛球馆 |
+| [src/dining.js](../src/dining.js)、[src/gym.js](../src/gym.js)、[src/lawson.js](../src/lawson.js) | 本部食堂、体育馆与北侧连廊、校内罗森及门前伞桌。楼梯平台与扶墙共用梯段端点。伞桌模型、碰撞范围和地图标记共用一组位置 |
 | [src/buildings.js](../src/buildings.js) | 楼体编号与生成函数、附属建筑、实体和坡道的通行范围 |
 | [src/sports.js](../src/sports.js)、[src/gates.js](../src/gates.js) | 场地和入口造型 |
 | [src/plants.js](../src/plants.js)、[src/site-details.js](../src/site-details.js) | 树列、灌木、栏杆、灯和座椅 |
 | [src/places.js](../src/places.js) | 名称、搜索别名、定位点、观察位置和步行落脚点 |
-| [src/navigation.js](../src/navigation.js) | 移动、镜头切换和碰撞检查 |
+| [src/navigation.js](../src/navigation.js)、[src/controls.js](../src/controls.js) | 地面与台阶、镜头切换、防穿墙、全屏锁定与本地偏好 |
+| [src/movement.js](../src/movement.js) | 步行动量、转向、阻力、制动、车轮及脚踏相位 |
+| [src/character.js](../src/character.js)、[tools/actors.mjs](../tools/actors.mjs) | 角色与自行车的程序几何、四肢逆向运动学和导出动画 |
 
 普通构建使用随附快照。若有更新的 OSM XML，可用 Python 3 的标准库脚本另存一份候选数据。先与旧版比对新增、改名或拆分的建筑编号，再更新专用模型和定位点。
 
@@ -84,10 +89,12 @@ python -X utf8 tools/extract.py xuhui.osm candidate.json
 
 ## 指定打开视角
 
-在文件地址或网页地址后加查询参数即可直达。以下为三个例子。
+在文件地址或网页地址后加查询参数即可直达。
 
 - `?view=campus` 打开全校视角。
 - `?view=longmen&mode=walk` 从龙门楼正前方开始步行。
 - `?view=west&style=clay&trees=0&labels=0` 查看西楼去植被白模。
+- `?view=longmen&mode=bike&third=1` 打开第三人称骑行，停止时拖动鼠标可绕着车看。
+- `?view=lawson&mode=walk&third=0` 打开第一人称店前视角。`?view=lawson` 从上方看店门和蓝色阳伞桌。其他地点可用 `dining`、`gym` 和 `volleyball`。
 
 其他参数包括 `quality=low`、`quality=high`、`style=dusk`、`city=0` 和 `ui=0`。视角编号取自 [src/places.js](../src/places.js)。

@@ -205,6 +205,36 @@ function pool(g) {
   }
 }
 export function sports(model) {
+  model.add('volleyball', '体育馆南侧排球场', 'sports', (g) => {
+    const z = 18.46;
+    g.box(0x6e9e8c, -296.9, 0.052, z, 25.1, 0.085, 24.25);
+    model.floors.push({ p: rect(-309.45, 6.33, -284.35, 30.59), y: 0.16 });
+    for (const x of [-303, -290.82]) {
+      stripe(g, x, z, 9, 18, 0.144, 0x5086a6);
+      outline(g, x, z, 9, 18, 0.072, 0.15);
+      for (const k of [-1, 0, 1]) stripe(g, x, z + 3 * k, 9.01, 0.057, 0.156);
+      for (const s of [-1, 1]) {
+        const u = x + 5.16 * s;
+        g.post(0x2e6e51, u, 0.14, z, 0.072, 2.62, 9);
+        g.box(0x48905c, u, 0.14, z, 0.27, 1.54, 0.27);
+        g.box(white, u, 1.43, z, 0.277, 0.07, 0.277);
+      }
+      for (let j = 0; j < 10; j++) g.box(0x454f4b, x, 1.47 + 0.109 * j, z, 10.35, 0.011, 0.012);
+      for (let j = -40; j <= 40; j++) g.box(0x454f4b, x + j * 0.127, 1.47, z, 0.01, 0.97, 0.012);
+      g.box(white, x, 2.42, z, 10.38, 0.067, 0.029);
+      g.box(white, x, 1.44, z, 10.38, 0.033, 0.017);
+      model.solid(rect(x - 5.32, z - 0.082, x + 5.32, z + 0.082));
+    }
+    for (const k of [-1, 1]) {
+      const x = -296.9 + k * 12.47;
+      for (let j = -3; j <= 3; j++) {
+        g.post(0x416859, x, 0.14, z + 3.96 * j, 0.063, 3.45, 7);
+      }
+      for (let j = 0; j <= 10; j++) g.box(0x597c69, x, 0.29 + 0.325 * j, z, 0.031, 0.022, 23.79);
+      for (let i = -47; i <= 47; i++) g.box(0x597c69, x, 0.285, z + i * 0.25, 0.018, 3.26, 0.018);
+      model.solid(rect(x - 0.045, z - 11.88, x + 0.045, z + 11.88));
+    }
+  });
   model.add('track', '西区田径场 · 400 米环道', 'sports', running);
   model.add('pool', '室外游泳池', 'sports', pool);
   model.solid(rect(-306.43, 32.62, -284.93, 79.06));

@@ -1,10 +1,14 @@
 import { campus, rect, bounds } from './geo.js';
 import { C, stone, glass } from './materials.js';
-import { block, windowBay, inscription, hip, canopy, stairs, roofDeck, door } from './architecture.js';
+import { block, windowBay, inscription, hip, canopy, roofDeck, door } from './architecture.js';
+import { dining, diningAccess } from './dining.js';
+import { lawson } from './lawson.js';
+import { gym, gymAccess, sportsLink } from './gym.js';
 import * as H from './heritage.js';
 import * as N from './modern.js';
 
 const bespoke = new Map([
+  [368388943, dining],
   [368378798, H.longmen],
   [368378799, H.xianmian],
   [-16439649, H.zhongxing],
@@ -14,7 +18,7 @@ const bespoke = new Map([
   [960668935, N.zhentao],
   [368379409, N.nianci],
   [-16439316, N.yifu],
-  [368388947, N.gym],
+  [368388947, gym],
   [368388944, N.tennis],
   [1284115123, N.badminton],
   ...[4, 5, 6, 7, 8].map((n) => [1284115120 + n, N.westWing]),
@@ -28,7 +32,7 @@ const names = {
   368388947: '体育馆',
   960668935: '甄陶楼',
   377203973: '小学楼',
-  1028295609: '南门服务楼',
+  1028295609: '校内罗森',
   1202284679: '宿舍区附楼',
   1206310583: '宿舍区活动室',
   1215348067: '泳馆西附楼',
@@ -78,16 +82,6 @@ function ancillary(g, d) {
       );
       g.box(0x94a8ac, -161.78, 12.15, -102.57, 34.5, 0.47, 6.4);
       for (let i = 0; i <= 14; i++) g.box(0xe4e2cf, -179 + i * 2.45, 12.6, -102.57, 0.095, 0.112, 6.37);
-      break;
-    case 368388943:
-      block(g, d, { floors: 2, h: 8.22, style: 'school', roofExtras: true, doorSide: 'e' });
-      g.post(C.cream, -100.15, 0, -165.5, 6.46, 8.67, 24);
-      g.post(C.grey, -100.15, 8.67, -165.5, 6.82, 0.35, 24);
-      g.frame(-100.15, -159.04, 0, () => {
-        door(g, 0, 0.33, 0.02, 4.54, 3.04);
-        stairs(g, 0, 0.21, 0.05, 5.43, 0.28, 2);
-      });
-      hip(g, -100.22, -197, 31.91, 28.89, 8.65, 4.76);
       break;
     case 960668933:
       block(g, d, { style: 'stucco', floors: 1, h: 4.86, doorSide: 's', top: false });
@@ -144,13 +138,6 @@ function ancillary(g, d) {
     case 377203973:
       block(g, d, { floors: 4, style: 'modern', doorSide: 'w', roofExtras: true });
       break;
-    case 1284115122:
-      g.prism(0xe4dfc5, d.p, 0, 6.43, [], 0x777e7e);
-      g.frame(-322, -79.2, 0.016, () => {
-        windowBay(g, 0, 0.43, 0.2, 46.5, 4.94, { bars: 24, glass: C.teal });
-        canopy(g, 0, 0.2, 46.74, 1.74, 5.68);
-      });
-      break;
     case 1324963595:
       for (let i = 0; i < 7; i++)
         g.box(i % 2 ? 0x729aa3 : 0x8badae, -315.52 + i, 0, 37.43, 0.97, 0.48 + i * 0.33, 29.24);
@@ -174,11 +161,18 @@ export function buildings(model) {
   for (const d of campus.buildings) {
     if (d.id === 1207987637) continue; // Lake pavilion is built with the bridge.
     const name = nameFor(d);
+    if (d.id === 1028295609 || d.id === 1284115122) {
+      const draw = d.id === 1028295609 ? lawson : sportsLink;
+      model.add(String(d.id), name, 'buildings', (g) => draw(g, model), { sourceId: d.id });
+      continue;
+    }
     model.add(String(d.id), name, 'buildings', (g) => (bespoke.get(d.id) ?? ancillary)(g, d), {
       sourceId: d.id,
     });
     if ([1276448417].includes(d.id)) continue;
-    if (d.id === 368378798) {
+    if (d.id === 368388943) diningAccess(model);
+    else if (d.id === 368388947) gymAccess(model);
+    else if (d.id === 368378798) {
       model.solid([
         [-33.1, -10.84],
         [33.52, -9.56],
