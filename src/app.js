@@ -1,0 +1,664 @@
+import * as THREE from 'three';
+import { createCampus } from './scene.js';
+import { createRenderer } from './renderer.js';
+import { Navigation } from './navigation.js';
+import { createMini, directory } from './map.js';
+import { clamp, campus, inside } from './geo.js';
+import { axis, whole, places, placeById, byMesh, featured } from './places.js';
+import { icon, placeIcon, mountIcons } from './icons.js';
+
+const $ = (s) => document.querySelector(s),
+  all = (s) => Array.from(document.querySelectorAll(s));
+const query = new URLSearchParams(location.search);
+const canvas = $('#view'),
+  start = $('#loading'),
+  params = ['orbit', 'walk', 'bike', 'fly'];
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 3400);
+const reduced = window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+const model = createCampus();
+const nav = new Navigation(model);
+nav.reduced = reduced;
+let view = null,
+  tour = 0,
+  tourAt = 0,
+  toastTimer = 0,
+  tipTimer = 0,
+  showLabels = true;
+let hover = null,
+  style = 'day',
+  lastTime = performance.now(),
+  lastFrame = 0,
+  uiHidden = false;
+const touch = matchMedia('(pointer:coarse)').matches;
+const lite =
+  query.get('quality') === 'low' ||
+  (query.get('quality') !== 'high' &&
+    (touch || navigator.hardwareConcurrency <= 4 || navigator.deviceMemory <= 4));
+const pins = [],
+  modal = () => $('dialog[open]');
+const ray = new THREE.Raycaster(),
+  mouse = new THREE.Vector2(),
+  v = new THREE.Vector3();
+const map = directory(nav, model, { visit, choose, interrupt });
+const drawMini = createMini(nav, model);
+const labels = {
+  orbit: '左键旋转　<span>·</span>　右键平移　<span>·</span>　滚轮缩放',
+  walk: 'WASD 移动　<span>·</span>　拖动环顾　<span>·</span>　Shift 加速',
+  bike: 'WASD 骑行　<span>·</span>　拖动环顾　<span>·</span>　Shift 加速',
+  fly: 'WASD 移动　<span>·</span>　E 上升　<span>·</span>　Q 下降',
+};
+const shortcuts = [
+  ['0', '鸟瞰'],
+  ['1', '步行'],
+  ['2', '骑行'],
+  ['3', '飞行'],
+  ['M', '校园地图'],
+  ['G', '搜索地点'],
+  ['R', '全校总览'],
+  ['P', '自动导览'],
+  ['T', '切换植被'],
+  ['L', '地名标记'],
+  ['H', '隐藏 / 显示界面'],
+  ['F', '全屏'],
+  ['← ↑ ↓ →', '旋转视角'],
+  ['− / +', '缩放或调整速度'],
+];
+function announce(s) {
+  const box = $('#toast');
+  box.textContent = s;
+  box.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => box.classList.remove('on'), 1900);
+}
+function hint() {
+  const el = $('#tip');
+  el.innerHTML = touch ? '单指旋转　<span>·</span>　双指缩放与平移' : labels[nav.mode];
+  el.classList.remove('fade');
+  clearTimeout(tipTimer);
+  tipTimer = setTimeout(() => el.classList.add('fade'), 5300);
+}
+function closePops() {
+  $('#settings').hidden = $('#picks').hidden = true;
+  $('#where').setAttribute('aria-expanded', 'false');
+  $('#layers').setAttribute('aria-expanded', 'false');
+}
+function stopTour() {
+  if (!tour) return;
+  tour = 0;
+  $('#tour').innerHTML = icon('play') + '<span>自动导览</span>';
+  $('#tour').classList.remove('playing');
+  $('#tour').setAttribute('aria-label', '开始自动导览');
+  $('#progress').hidden = true;
+  $('#caption').hidden = true;
+}
+function interrupt() {
+  nav.release();
+  stopTour();
+  closePops();
+  $('#tip').classList.add('fade');
+}
+function toggleTour() {
+  if (tour) {
+    stopTour();
+    return;
+  }
+  interrupt();
+  tour = 1;
+  tourAt = performance.now();
+  $('#tour').classList.add('playing');
+  $('#tour').innerHTML = icon('pause') + '<span>暂停导览</span>';
+  $('#tour').setAttribute('aria-label', '暂停导览');
+  $('#progress').hidden = false;
+  nav.visit(placeById.get(featured[0]), 'orbit', 1.24);
+  updateMode();
+}
+function nextStation(delta) {
+  interrupt();
+  let i = featured.indexOf(nav.place?.id);
+  if (i < 0) i = 1;
+  visit(placeById.get(featured[(i + delta + featured.length) % featured.length]));
+}
+function updateMode() {
+  document.body.dataset.mode = nav.mode;
+  all('#modes button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === nav.mode)));
+  $('#touch').hidden = nav.mode === 'orbit';
+  all('#picks button').forEach((b) =>
+    b.setAttribute('aria-pressed', String(b.dataset.pick === nav.place?.id)),
+  );
+  if (nav.place) $('#current').textContent = nav.place.name;
+  if (tour && nav.place) {
+    const caption = $('#caption');
+    caption.innerHTML =
+      '<b>' +
+      String(tour).padStart(2, '0') +
+      ' / ' +
+      featured.length +
+      '</b><span>' +
+      nav.place.note +
+      '</span>';
+    caption.hidden = false;
+  }
+  nav.dirty = true;
+}
+function visit(d, mode = nav.mode, seconds) {
+  if (!d) return;
+  interrupt();
+  hover = null;
+  if (d === whole) mode = 'orbit';
+  if (!view) {
+    map.open(false);
+    return;
+  }
+  nav.visit(d, mode, seconds);
+  updateMode();
+}
+function choose(x, z) {
+  interrupt();
+  nav.at(x, z);
+  updateMode();
+}
+function switchMode(mode) {
+  interrupt();
+  if (!view) {
+    map.open(false);
+    return;
+  }
+  if (mode === nav.mode) {
+    if (mode === 'orbit') visit(nav.place || axis, 'orbit');
+    else hint();
+    return;
+  }
+  nav.switch(mode);
+  updateMode();
+  hint();
+}
+function changeStyle(mode) {
+  style = mode;
+  all('[data-style]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.style === style)));
+  view?.setStyle(style);
+  nav.dirty = true;
+}
+function vegetation(show) {
+  nav.walk.trees = show;
+  $('#showTrees').checked = show;
+  view?.setPlants(show);
+  nav.dirty = true;
+}
+function toggleUI() {
+  uiHidden = !uiHidden;
+  document.body.classList.toggle('clean', uiHidden);
+  $('#restore').hidden = !uiHidden || !touch;
+  closePops();
+  nav.dirty = true;
+}
+async function fullscreen() {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+    else toggleUI();
+  } catch {
+    announce('浏览器未允许全屏，可按 H 隐藏界面');
+  }
+}
+function showHelp() {
+  interrupt();
+  $('#instructions').showModal();
+}
+function buildControls() {
+  mountIcons();
+  $('#shortcuts').innerHTML = shortcuts
+    .map(([key, text]) => '<span><kbd>' + key + '</kbd>' + text + '</span>')
+    .join('');
+  all('#modes button').forEach((b) => (b.onclick = () => switchMode(b.dataset.mode)));
+  all('[data-style]').forEach((b) => (b.onclick = () => changeStyle(b.dataset.style)));
+  $('#showTrees').onchange = (e) => vegetation(e.target.checked);
+  $('#showPins').onchange = (e) => {
+    showLabels = e.target.checked;
+    nav.dirty = true;
+  };
+  $('#showCity').onchange = (e) => {
+    view?.setCity(e.target.checked);
+    nav.dirty = true;
+  };
+  $('#brand').onclick = () => visit(axis, 'orbit');
+  $('#reset').onclick = () => visit(whole, 'orbit');
+  $('#prev').onclick = () => nextStation(-1);
+  $('#next').onclick = () => nextStation(1);
+  $('#find').onclick = () => map.open(true);
+  $('#mini').onclick = () => map.open(false);
+  $('#restore').onclick = toggleUI;
+  $('#help').onclick = showHelp;
+  $('#tour').onclick = toggleTour;
+  $('#compass').onclick = () => {
+    interrupt();
+    nav.faceNorth();
+  };
+  $('#plus').onclick = () => {
+    interrupt();
+    nav.zoom(0.825);
+  };
+  $('#minus').onclick = () => {
+    interrupt();
+    nav.zoom(1 / 0.825);
+  };
+  $('#fullscreen').onclick = fullscreen;
+  document.addEventListener('fullscreenchange', () => {
+    $('#fullscreen').innerHTML = icon(document.fullscreenElement ? 'collapse' : 'expand');
+    $('#fullscreen').setAttribute('aria-label', document.fullscreenElement ? '退出全屏' : '全屏');
+  });
+  for (const [button, box] of [
+    ['layers', 'settings'],
+    ['where', 'picks'],
+  ]) {
+    $('#' + button).onclick = () => {
+      const menu = $('#' + box),
+        open = menu.hidden;
+      interrupt();
+      menu.hidden = !open;
+      $('#' + button).setAttribute('aria-expanded', String(open));
+    };
+  }
+  $('[data-dismiss]').onclick = closePops;
+  for (const id of featured) {
+    const d = placeById.get(id),
+      b = document.createElement('button');
+    b.innerHTML = icon(placeIcon(d.kind)) + '<span>' + d.name + '</span>';
+    b.dataset.pick = id;
+    b.onclick = () => visit(d);
+    b.title = d.note;
+    $('#picks').appendChild(b);
+  }
+  for (const dialog of all('dialog')) {
+    dialog.querySelector('.close-modal').onclick = () => dialog.close();
+    dialog.addEventListener('click', (e) => {
+      if (e.target !== dialog || dialog.classList.contains('flat')) return;
+      const r = dialog.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientY < r.top || e.clientX > r.right || e.clientY > r.bottom)
+        dialog.close();
+    });
+    dialog.addEventListener('close', () => {
+      nav.release();
+      nav.dirty = true;
+    });
+  }
+  document.addEventListener('pointerdown', (e) => {
+    if (!e.target.closest('#settings,#layers,#picks,#where')) closePops();
+  });
+  const priority = [
+    'longmen',
+    'lake',
+    'west',
+    'hall',
+    'track',
+    'zhentao',
+    'nianci',
+    'xianmian',
+    'south',
+    'yifu',
+    'zhongxing',
+    'north',
+    'nianci-lake',
+    'engineering',
+  ];
+  for (const d of places) {
+    const el = document.createElement('button');
+    el.className = 'pin';
+    el.dataset.place = d.id;
+    el.dataset.kind = d.kind;
+    el.innerHTML = icon(placeIcon(d.kind)) + '<span>' + d.name + '</span>';
+    el.hidden = true;
+    el.title = d.note;
+    el.onclick = () => visit(d);
+    $('#pins').appendChild(el);
+    pins.push({ el, d, rank: priority.indexOf(d.id) < 0 ? 50 : priority.indexOf(d.id) });
+  }
+}
+function placePins() {
+  const w = innerWidth,
+    h = innerHeight,
+    mobile = w < 711,
+    top = mobile && h > 530 ? 126 : 91,
+    boxes = [];
+  const wide = nav.mode === 'orbit' && nav.pose.radius > 480;
+  const detailed = nav.mode === 'orbit' && nav.pose.radius < 112;
+  const max = mobile ? 4 : wide ? 9 : 6;
+  const visible = showLabels && !uiHidden && (nav.mode === 'orbit' || nav.mode === 'fly');
+  const options = [];
+  for (const { el, d, rank } of pins) {
+    const active = d === hover;
+    if (
+      !visible ||
+      (nav.motion && nav.mode !== 'orbit') ||
+      (nav.station && nav.place === d && !active) ||
+      (detailed && !active && nav.station) ||
+      (!active && rank > 12 && wide)
+    ) {
+      el.hidden = true;
+      continue;
+    }
+    const [x, z, y] = d.point;
+    const distance = Math.hypot(x - nav.pose.x, y - nav.pose.y, z - nav.pose.z);
+    if (!active && (distance < 34 || (!wide && distance > Math.max(130, nav.pose.radius * 1.64)))) {
+      el.hidden = true;
+      continue;
+    }
+    v.set(x, y + 1.1, z).project(camera);
+    const px = (v.x * 0.5 + 0.5) * w,
+      py = (-v.y * 0.5 + 0.5) * h;
+    const width = d.name.length * (mobile ? 12 : 14) + (mobile ? 34 : 44),
+      left = px - width / 2 - 8,
+      right = px + width / 2 + 8;
+    const y0 = py - (mobile ? 38 : 46),
+      foot = py + 12;
+    if (
+      v.z > 1 ||
+      v.z < 0 ||
+      left < 5 ||
+      right > w - 12 ||
+      y0 < top ||
+      foot > h - 40 ||
+      (right > w - 90 && foot > h * 0.5 - 150 && y0 < h * 0.5 + 147) ||
+      (foot > h - 113 && right > w * 0.5 - 200 && left < w * 0.5 + 200) ||
+      (left < (mobile ? 74 : 237) && foot > h - (mobile ? 110 : 210))
+    ) {
+      el.hidden = true;
+      continue;
+    }
+    const score = active ? -1000 : rank + distance / (wide ? 200 : 37) + (d === nav.place ? -0.5 : 0);
+    options.push({ el, px, py: y0, l: left, r: right, t: y0 - 10, b: foot, score });
+  }
+  for (const o of options.sort((a, b) => a.score - b.score)) {
+    if (boxes.length >= max || boxes.some((b) => b.l < o.r && b.r > o.l && b.t < o.b && b.b > o.t)) {
+      o.el.hidden = true;
+      continue;
+    }
+    o.el.hidden = false;
+    o.el.style.transform =
+      'translate3d(' + Math.round(o.px) + 'px,' + Math.round(o.py) + 'px,0) translateX(-50%)';
+    boxes.push(o);
+  }
+}
+function refreshHud() {
+  if (uiHidden) return;
+  const p = nav.pose;
+  $('#compass svg').style.transform = 'rotate(' + (campus.rotation - (p.yaw * 180) / Math.PI) + 'deg)';
+  if (!nav.station) {
+    const { place, distance } = nav.nearestPlace();
+    $('#current').textContent =
+      nav.mode === 'orbit' && p.radius > 488 ? '全校总览' : distance < 57 ? place.name : '自由视角';
+  }
+  drawMini();
+  placePins();
+}
+function rayAt(x, y) {
+  mouse.set((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2);
+  ray.setFromCamera(mouse, camera);
+}
+function pickBuilding(x, y) {
+  if (!view || nav.mode !== 'orbit' || nav.motion) return null;
+  rayAt(x, y);
+  const hit = ray.intersectObjects(view.buildingMeshes, false)[0];
+  return hit ? byMesh.get(String(hit.object.userData.id)) || null : null;
+}
+const active = new Map();
+let drag = null,
+  hoverTime = 0;
+function gestures() {
+  canvas.oncontextmenu = (e) => e.preventDefault();
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!view) return;
+    e.preventDefault();
+    interrupt();
+    canvas.focus({ preventScroll: true });
+    hover = null;
+    canvas.setPointerCapture(e.pointerId);
+    active.set(e.pointerId, [e.clientX, e.clientY]);
+    drag = {
+      x: e.clientX,
+      y: e.clientY,
+      pan: e.button === 2 || e.button === 1 || e.shiftKey,
+      moved: active.size > 1,
+    };
+    canvas.classList.add('pressing');
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!drag || !active.has(e.pointerId)) {
+      if (e.pointerType === 'mouse' && nav.mode === 'orbit' && !tour && performance.now() - hoverTime > 85) {
+        hoverTime = performance.now();
+        const d = pickBuilding(e.clientX, e.clientY);
+        if (d !== hover) {
+          hover = d;
+          canvas.classList.toggle('hover', !!d);
+          placePins();
+        }
+      }
+      return;
+    }
+    const [u, v] = active.get(e.pointerId),
+      x = e.clientX,
+      y = e.clientY;
+    if (Math.hypot(x - drag.x, y - drag.y) > 3) drag.moved = true;
+    if (active.size > 1) {
+      const other = [...active].find(([id]) => id !== e.pointerId)[1];
+      const old = Math.hypot(other[0] - u, other[1] - v),
+        now = Math.hypot(other[0] - x, other[1] - y);
+      if (old > 4 && now > 4) nav.zoom(old / now);
+      if (nav.mode === 'orbit') nav.pan((x - u) / 2, (y - v) / 2, innerHeight);
+    } else if (drag.moved) {
+      if (drag.pan) nav.pan(x - u, y - v, innerHeight);
+      else nav.rotate(x - u, y - v);
+    }
+    active.set(e.pointerId, [x, y]);
+  });
+  const end = (e) => {
+    active.delete(e.pointerId);
+    if (drag && !drag.moved && e.type === 'pointerup' && e.button === 0) {
+      const d = pickBuilding(e.clientX, e.clientY);
+      if (d) visit(d);
+    }
+    if (!active.size) {
+      drag = null;
+      canvas.classList.remove('pressing');
+    }
+  };
+  canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = end;
+  canvas.addEventListener('dblclick', (e) => {
+    if (nav.mode !== 'orbit' || nav.motion || !view) return;
+    rayAt(e.clientX, e.clientY);
+    const p = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
+    if (p && inside(p.x, p.z, campus.boundary)) choose(p.x, p.z);
+  });
+  canvas.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault();
+      stopTour();
+      hover = null;
+      closePops();
+      $('#tip').classList.add('fade');
+      nav.zoom(Math.exp(clamp(e.deltaY * (e.deltaMode === 1 ? 0.029 : 0.00135), -0.43, 0.43)));
+    },
+    { passive: false },
+  );
+  const stick = $('#stick'),
+    knob = stick.firstElementChild;
+  const steer = (e) => {
+    const r = stick.getBoundingClientRect(),
+      a = e.clientX - r.left - r.width / 2,
+      b = e.clientY - r.top - r.height / 2;
+    const length = Math.max(31, Math.hypot(a, b));
+    nav.stick = [a / length, b / length];
+    knob.style.transform = 'translate(' + nav.stick[0] * 30 + 'px,' + nav.stick[1] * 30 + 'px)';
+  };
+  stick.onpointerdown = (e) => {
+    stopTour();
+    stick.setPointerCapture(e.pointerId);
+    nav.takeControl();
+    steer(e);
+  };
+  stick.onpointermove = (e) => {
+    if (stick.hasPointerCapture(e.pointerId)) steer(e);
+  };
+  stick.onlostpointercapture = () => {
+    nav.stick = [0, 0];
+    knob.style.transform = '';
+  };
+  all('[data-lift]').forEach((button) => {
+    button.onpointerdown = (e) => {
+      button.setPointerCapture(e.pointerId);
+      nav.takeControl();
+      nav.lift = Number(button.dataset.lift);
+    };
+    button.onlostpointercapture = () => (nav.lift = 0);
+  });
+}
+function keyboard() {
+  const movement = [
+    'KeyW',
+    'KeyA',
+    'KeyS',
+    'KeyD',
+    'ArrowUp',
+    'ArrowDown',
+    'ArrowLeft',
+    'ArrowRight',
+    'KeyQ',
+    'KeyE',
+    'Space',
+    'ShiftLeft',
+    'ShiftRight',
+  ];
+  window.addEventListener('keydown', (e) => {
+    const code = e.code;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+    if (modal()) {
+      if (view && code === 'KeyM' && $('#directory').open && e.target !== $('#query'))
+        $('#directory').close();
+      return;
+    }
+    if (code === 'Escape') {
+      if (uiHidden) toggleUI();
+      interrupt();
+      return;
+    }
+    if (code === 'Space' && e.target.tagName === 'BUTTON' && nav.mode !== 'fly') return;
+    if (movement.includes(code)) {
+      if ((code === 'Space' || code === 'KeyE' || code === 'KeyQ') && nav.mode !== 'fly') return;
+      e.preventDefault();
+      if (!e.repeat) {
+        stopTour();
+        nav.takeControl();
+        nav.held.add(code);
+        $('#tip').classList.add('fade');
+      }
+      return;
+    }
+    if (e.repeat) return;
+    if (code === 'KeyG' || code === 'KeyM') {
+      e.preventDefault();
+      map.open(code === 'KeyG');
+    } else if (code === 'KeyR') visit(whole, 'orbit');
+    else if (code === 'KeyH') toggleUI();
+    else if (code === 'KeyF') fullscreen();
+    else if (code === 'KeyT') vegetation(!$('#showTrees').checked);
+    else if (code === 'KeyL') {
+      $('#showPins').checked = showLabels = !showLabels;
+      nav.dirty = true;
+    } else if (code === 'KeyP') toggleTour();
+    else if (code === 'Slash') showHelp();
+    else if (/^(Digit|Numpad)[0-3]$/.test(code)) switchMode(params[Number(code.at(-1))]);
+    else if (['Equal', 'Minus', 'NumpadAdd', 'NumpadSubtract'].includes(code)) {
+      const factor = code === 'Equal' || code === 'NumpadAdd' ? 1.25 : 0.8;
+      if (nav.mode === 'orbit') nav.zoom(1 / factor);
+      else {
+        nav.speed = clamp(nav.speed * factor, 0.42, 3);
+        announce('速度 × ' + nav.speed.toFixed(2));
+      }
+    }
+  });
+  window.addEventListener('keyup', (e) => nav.held.delete(e.code));
+  window.addEventListener('blur', () => nav.release());
+}
+function layout() {
+  if (!view) return;
+  camera.aspect = innerWidth / innerHeight;
+  view.resize(innerWidth, innerHeight);
+  nav.fit(camera.aspect);
+  nav.dirty = true;
+}
+function frame(t) {
+  const dt = Math.min((t - lastTime) / 1000, 0.083);
+  lastTime = t;
+  if (tour) {
+    const f = (t - tourAt) / 6650;
+    $('#progress').style.transform = 'scaleX(' + clamp(f, 0, 1) + ')';
+    if (f >= 1) {
+      if (tour >= featured.length) stopTour();
+      else {
+        nav.visit(placeById.get(featured[tour++]), 'orbit', 1.44);
+        tourAt = t;
+        updateMode();
+      }
+    }
+  }
+  const changed = nav.tick(dt);
+  const p = nav.pose;
+  const nearWater = Math.min(Math.hypot(p.x + 46, p.z - 57, p.y), Math.hypot(p.x + 200, p.z + 62, p.y)) < 125;
+  if (changed || (!modal() && !reduced && nearWater && t - lastFrame > (lite ? 115 : 55))) {
+    nav.updateCamera(camera);
+    view.render(camera, t / 1000, changed);
+    lastFrame = t;
+    if (changed) refreshHud();
+  }
+  requestAnimationFrame(frame);
+}
+function unavailable() {
+  view = null;
+  start.hidden = true;
+  document.body.classList.add('clean');
+  document.body.dataset.fallback = 'true';
+  map.open(false, true);
+}
+buildControls();
+keyboard();
+gestures();
+try {
+  view = createRenderer(canvas, model, { lite });
+  layout();
+  window.addEventListener('resize', layout);
+  const d = placeById.get(query.get('view') || location.hash.substring(1)) || axis;
+  const mode = params.includes(query.get('mode')) ? query.get('mode') : 'orbit';
+  nav.visit(d, mode, 0);
+  if (['clay', 'dusk'].includes(query.get('style'))) changeStyle(query.get('style'));
+  if (query.get('trees') === '0') vegetation(false);
+  if (query.get('labels') === '0') $('#showPins').checked = showLabels = false;
+  if (query.get('city') === '0') {
+    view.setCity(false);
+    $('#showCity').checked = false;
+  }
+  if (query.get('ui') === '0') toggleUI();
+  updateMode();
+  hint();
+  nav.tick(0);
+  nav.updateCamera(camera);
+  view.render(camera, 0, true);
+  refreshHud();
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    announce('正在恢复三维画面…');
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    view.invalidate();
+    nav.dirty = true;
+  });
+  requestAnimationFrame(() => {
+    start.className = 'hide';
+    window.setTimeout(() => (start.hidden = true), 480);
+    document.body.dataset.ready = 'true';
+    lastTime = performance.now();
+    requestAnimationFrame(frame);
+  });
+} catch (err) {
+  console.error(err);
+  unavailable();
+}

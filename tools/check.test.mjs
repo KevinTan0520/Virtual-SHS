@@ -1,0 +1,249 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import validator from 'gltf-validator';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { Box3, PerspectiveCamera, Vector3 } from 'three';
+import { createCampus } from '../src/scene.js';
+import { campus, area, inside, within, dist, byID, eachEdge } from '../src/geo.js';
+import { PIER, ground, WATER_LEVEL } from '../src/terrain.js';
+import { allPlaces, places, whole, searchPlaces, byMesh } from '../src/places.js';
+import { Navigation, WalkSurface, aim } from '../src/navigation.js';
+
+const world = createCampus();
+const surface = new WalkSurface(world);
+const file = readFileSync(new URL('../model/Virtual-SHS.glb', import.meta.url));
+
+test('All 56 mapped footprints are represented and both courtyard holes survive', () => {
+  assert.equal(campus.buildings.length, 56);
+  const ids = world.parts.map((d) => d.sourceId);
+  for (const b of campus.buildings) {
+    if (b.id === 1207987637) assert.ok(world.parts.some((p) => p.id === 'lake-bridge'));
+    else assert.ok(ids.includes(b.id), String(b.id));
+  }
+  for (const k of [-16439649, -16439316]) assert.equal(byID.get(k).holes.length, 1);
+  const zhentao = world.parts.find((d) => d.sourceId === 960668935);
+  assert.ok(zhentao.p.some((v, i) => i % 3 === 1 && Math.abs(v - 18.35) < 0.001));
+});
+
+test('The paved and green surfaces partition the site, excluding both lakes', () => {
+  const plan = Object.entries(ground)
+    .filter(([k]) => k !== 'streets')
+    .flatMap(([, g]) => g.flat(1));
+  const water = campus.lakes.reduce((a, l) => a + Math.abs(area(l.p)), 0);
+  const patchArea = plan.reduce((a, p) => a + area(p), 0);
+  const total = Math.abs(area(campus.boundary));
+  assert.ok(Math.abs(total - patchArea - water) < 0.5);
+  assert.ok(total > 200000 && total < 210000);
+  for (const lake of campus.lakes) {
+    const waterMesh = world.parts.find((p) => p.id === String(lake.id));
+    assert.ok(waterMesh.p.every((a, i) => i % 3 !== 1 || Math.abs(a - WATER_LEVEL) < 1e-5));
+  }
+});
+
+test('No out-of-range indices, invalid normals or coordinates. IDs are unique.', () => {
+  const ids = new Set();
+  for (const { p, n, c, i, m, id, transforms } of [...world.parts, ...world.instances]) {
+    assert.ok(id && !ids.has(id), id);
+    ids.add(id);
+    assert.ok(p.every(Number.isFinite) && n.every(Number.isFinite) && c.every(Number.isFinite), id);
+    assert.equal(p.length, m.length * 3);
+    assert.equal(n.length, p.length);
+    assert.equal(c.length, p.length);
+    assert.ok(i.length > 0 && i.length % 3 === 0);
+    assert.ok(
+      i.every((idx) => idx < m.length),
+      id,
+    );
+    for (let j = 0; j < n.length; j += 3)
+      assert.ok(Math.abs(n[j] ** 2 + n[j + 1] ** 2 + n[j + 2] ** 2 - 1) < 0.001, id);
+    if (transforms)
+      assert.ok(
+        transforms.every((t) => t.length === 7 && t.every(Number.isFinite) && t.slice(4).every((q) => q > 0)),
+      );
+  }
+});
+
+test('Raised terrain stays in green space and planted objects stay off the pitches', () => {
+  const green = ground.lawn.map(([p, ...holes]) => ({ p, holes }));
+  const paths = [...ground.roads, ...ground.foot].map(([p, ...holes]) => ({ p, holes }));
+  for (const t of world.trees) assert.ok(!paths.some((path) => within(t.x, t.z, path)));
+  const parks = world.parts.find((d) => d.id === 'knolls').p;
+  for (let i = 0; i < parks.length; i += 3) {
+    assert.ok(
+      green.some((f) => within(parks[i], parks[i + 2], f)),
+      'Raised lawn over paving at ' + [parks[i], parks[i + 2]],
+    );
+  }
+  const pitches = campus.grounds.filter(
+    (g) => ['soccer', 'basketball', 'swimming_pool', 'tennis', 'running'].includes(g.kind) && g.p.length > 2,
+  );
+  for (const item of world.instances.filter((o) => o.layer === 'trees' || o.layer === 'flora')) {
+    for (const [x, , z] of item.transforms)
+      assert.ok(!pitches.some((g) => inside(x, z, g.p)), item.id + ' ' + [x, z]);
+  }
+});
+
+test('Deterministic vegetation, including mobile and desktop collision footprints', () => {
+  const checksum = (trees) => createHash('sha256').update(JSON.stringify(trees)).digest('hex');
+  assert.equal(checksum(world.trees), checksum(createCampus().trees));
+  assert.ok(world.trees.length > 950);
+  for (const t of world.trees) {
+    assert.ok(inside(t.x, t.z, campus.boundary));
+    assert.ok(!campus.lakes.some((l) => inside(t.x, t.z, l.p)));
+  }
+  for (const item of world.instances.filter((o) => ['lamp', 'banner', 'bench'].includes(o.id))) {
+    for (const [x, y, z] of item.transforms) assert.ok(!campus.lakes.some((l) => inside(x, z, l.p)), item.id);
+  }
+});
+
+test('34 destinations, 2 overviews, pin links and lookup aliases', () => {
+  assert.equal(places.length, 34);
+  assert.equal(new Set(allPlaces.map((d) => d.id)).size, 36);
+  for (const d of places) {
+    assert.equal(searchPlaces(d.name)[0].id, d.id);
+    for (const id of d.codes) assert.equal(byMesh.get(String(id)), d);
+  }
+  for (const [q, want] of [
+    ['图书馆', 'nianci'],
+    ['先棉堂', 'xianmian'],
+    ['longmen', 'longmen'],
+    ['新南门', 'westgate'],
+    ['400号', 'south'],
+  ]) {
+    assert.equal(searchPlaces(q)[0].id, want);
+  }
+});
+
+test('Every ground preset starts on an accessible surface, facing its building', () => {
+  const nav = new Navigation(world);
+  for (const d of allPlaces) {
+    const [x, z] = d.walk;
+    assert.ok(Number.isFinite(surface.floor(x, z)), d.id);
+    for (const mode of ['walk', 'bike']) {
+      const p = nav.stationPose(d, mode);
+      assert.ok(dist([p.x, p.z], d.walk) < 0.01, d.id);
+      assert.ok([p.x, p.y, p.z, p.pitch, p.yaw].every(Number.isFinite));
+      const [a, b, c] = d.look;
+      assert.ok((a - x) * Math.sin(p.yaw) - (c - z) * Math.cos(p.yaw) > 0);
+    }
+  }
+});
+
+test('A continuous ground path joins each landing to the Longmen forecourt', () => {
+  const x0 = -486,
+    z0 = -326,
+    width = 660,
+    height = 462,
+    grid = new Uint8Array(width * height);
+  const start = (34 - z0) * width - x0;
+  const queue = [start];
+  grid[start] = 2;
+  for (let q = 0; q < queue.length; q++) {
+    for (const i of [queue[q] - 1, queue[q] + 1, queue[q] - width, queue[q] + width]) {
+      if (i < 0 || i >= grid.length || grid[i]) continue;
+      const x = (i % width) + x0,
+        z = Math.floor(i / width) + z0;
+      grid[i] = Number.isFinite(surface.floor(x, z)) ? 2 : 1;
+      if (grid[i] === 2) queue.push(i);
+    }
+  }
+  const missed = allPlaces.filter(({ walk: [x, z] }) => {
+    const i = (Math.round(z) - z0) * width + Math.round(x) - x0;
+    return ![0, -1, 1, -width, width].some((k) => grid[i + k] === 2);
+  });
+  assert.deepEqual(
+    missed.map((d) => d.id),
+    [],
+  );
+  assert.ok(queue.length > 127000);
+});
+
+test('Walls and water stop a moving visitor. The paved bridge can be crossed.', () => {
+  const p = { x: 0, z: 19, ground: 0 };
+  surface.move(p, 0, -36);
+  assert.ok(p.z > 7.7 && p.z < 9);
+  assert.ok(!Number.isFinite(surface.floor(-48, 58)));
+  assert.ok(!Number.isFinite(surface.floor(-211, -60)));
+  const start = { x: PIER[0][0], z: PIER[0][1], ground: 0.372 };
+  eachEdge(
+    PIER,
+    (a, b) => {
+      surface.move(start, b[0] - a[0], b[1] - a[1]);
+      assert.ok(dist([start.x, start.z], b) < 0.02);
+    },
+    false,
+  );
+  const landing = { x: -402, z: -105, ground: 0.08 };
+  surface.move(landing, 0, -13);
+  assert.ok(landing.ground > 4 && landing.z < -116);
+  surface.move(landing, 0, 13);
+  assert.ok(landing.ground < 0.15);
+});
+
+test('Full-school framing contains the outline at wide and narrow aspect ratios', () => {
+  for (const aspect of [1.6, 16 / 9, 2.1, 1.28, 1, 0.8, 393 / 852, 360 / 800]) {
+    const nav = new Navigation(world),
+      camera = new PerspectiveCamera(42, aspect, 0.1, 3500);
+    nav.fit(aspect);
+    nav.visit(whole, 'orbit', 0);
+    nav.updateCamera(camera);
+    let max = 0;
+    for (const [x, z] of campus.boundary) {
+      const v = new Vector3(x, 0, z).project(camera);
+      max = Math.max(max, Math.abs(v.x), Math.abs(v.y));
+    }
+    assert.ok(max < 0.99, 'aspect ' + aspect + ', projected edge ' + max);
+  }
+});
+
+test('Orbit, pan, zoom, mode transitions and interrupted flights stay finite', () => {
+  const nav = new Navigation(world);
+  for (const d of allPlaces) {
+    nav.visit(d, 'orbit', 0);
+    const v = aim(nav.pose);
+    if (d !== whole) assert.ok(v.every((x, i) => Math.abs(x - d.look[i]) < 0.0001));
+    nav.rotate(104, 13);
+    nav.pan(26, 18, 800);
+    nav.zoom(0.81);
+    nav.switch('fly');
+    nav.tick(0.15);
+    nav.takeControl();
+    nav.held.add('KeyW');
+    nav.tick(0.02);
+    nav.visit(d, 'walk', 0.1);
+    nav.tick(0.2);
+    nav.switch('bike');
+    nav.takeControl();
+    nav.held.add('KeyA');
+    nav.tick(0.05);
+    nav.switch('orbit');
+    nav.tick(1.45);
+    assert.ok(Object.values(nav.pose).every(Number.isFinite));
+  }
+});
+
+test('No external scripts, styles or runtime models are required', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(html, /<script[^>]+src=|<link[^>]+stylesheet|__APP__|__NOTICES__|__STYLES__/i);
+  assert.match(html, /OpenStreetMap contributors/);
+  assert.match(html, /three.js authors/i);
+});
+
+test('Khronos glTF validation and an independent GLTFLoader round trip', async () => {
+  const report = await validator.validateBytes(file, { maxIssues: 12 });
+  assert.equal(report.issues.numErrors, 0, JSON.stringify(report.issues));
+  assert.equal(report.issues.numWarnings, 0, JSON.stringify(report.issues));
+  const { scene } = await new GLTFLoader().parseAsync(
+    file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength),
+    '',
+  );
+  assert.equal(scene.children.length, 7);
+  const b = new Box3().setFromObject(scene);
+  assert.ok(b.max.x - b.min.x > 650 && b.max.z - b.min.z > 440);
+  assert.ok(b.min.y < -0.6 && b.max.y > 24 && b.max.y < 35);
+  const buildings = scene.children.find((g) => g.name.includes('建筑'));
+  for (const name of ['中兴楼', '龙门楼', '甄陶楼', '先棉堂', '逸夫楼', '西楼B'])
+    assert.ok(buildings.getObjectByName(name), name);
+});

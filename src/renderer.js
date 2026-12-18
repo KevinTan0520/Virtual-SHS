@@ -1,0 +1,310 @@
+import * as THREE from 'three';
+import { Reflector } from 'three/addons/objects/Reflector.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { campus, random } from './geo.js';
+import { WATER_LEVEL } from './terrain.js';
+import { shared, surface, skyVertex, skyFragment, waterShader } from './shaders.js';
+import { contactPass } from './ambient.js';
+import { leavesGeometry, leavesTexture } from './canopy.js';
+import { smaller } from './low-detail.js';
+
+function geometry(part) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(part.p, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(part.n, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(part.c, 3));
+  g.setAttribute('surfaceID', new THREE.BufferAttribute(part.m, 1));
+  g.setIndex(new THREE.BufferAttribute(part.i, 1));
+  g.computeBoundingSphere();
+  return g;
+}
+function noiseTexture() {
+  const size = 512,
+    data = new Uint8Array(size * size * 4),
+    rng = random(1076);
+  for (let i = 0; i < data.length; i++) data[i] = rng() * 256;
+  const tex = new THREE.DataTexture(data, size, size);
+  tex.magFilter = THREE.LinearFilter;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function contactSheet(model, showPlants) {
+  const canvas = document.createElement('canvas'),
+    k = 3;
+  canvas.width = 768 * k;
+  canvas.height = 576 * k;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.scale(k, k);
+  ctx.translate(534, 370);
+  function trace(p) {
+    ctx.moveTo(...p[0]);
+    for (let i = 1; i < p.length; i++) ctx.lineTo(...p[i]);
+    ctx.closePath();
+  }
+  ctx.beginPath();
+  for (const b of campus.buildings) {
+    trace(b.p);
+    b.holes?.forEach(trace);
+  }
+  ctx.lineJoin = 'round';
+  for (const [size, a] of [
+    [7, 0.045],
+    [4, 0.09],
+    [2, 0.13],
+    [0.74, 0.21],
+  ]) {
+    ctx.lineWidth = size;
+    ctx.strokeStyle = 'rgba(0,0,0,' + a + ')';
+    ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(0,0,0,.23)';
+  ctx.fill('evenodd');
+  ctx.beginPath();
+  for (const b of campus.lakes) trace(b.p);
+  ctx.strokeStyle = 'rgba(20,30,18,.25)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  if (showPlants) {
+    for (const { x, z, r } of model.trees) {
+      const grad = ctx.createRadialGradient(x, z, 0.11, x, z, r * 1.47);
+      grad.addColorStop(0, 'rgba(22,24,16,.47)');
+      grad.addColorStop(0.36, 'rgba(25,32,22,.19)');
+      grad.addColorStop(1, 'rgba(32,35,28,0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(x - r * 1.52, z - r * 1.52, r * 3.04, r * 3.04);
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.flipY = false;
+  return tex;
+}
+
+export function createRenderer(canvas, model, { lite = false } = {}) {
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: true,
+    powerPreference: 'high-performance',
+    alpha: false,
+  });
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+  const scene = new THREE.Scene(),
+    layers = {};
+  const post = !lite ? contactPass(renderer) : null;
+  const maxTexture = renderer.capabilities.maxTextureSize;
+  const sun = new THREE.DirectionalLight(0xffebcf, 2.23);
+  sun.castShadow = true;
+  sun.shadow.mapSize.setScalar(Math.min(maxTexture, lite ? 2048 : 4096));
+  Object.assign(sun.shadow.camera, { left: -392, right: 392, top: 355, bottom: -355, near: 5, far: 1360 });
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.bias = -0.000071;
+  sun.shadow.normalBias = 0.145;
+  sun.shadow.intensity = 0.98;
+  sun.target.position.set(-162, 0, -86);
+  const hemi = new THREE.HemisphereLight(0xe0eefb, 0xf0d8b8, 1.84);
+  const skyLight = new THREE.AmbientLight(0xfff7f0, 0.18);
+  scene.add(sun, sun.target, hemi, skyLight);
+  const sunDir = { value: new THREE.Vector3() },
+    twilight = { value: 0 },
+    clockS = { value: 0 },
+    clay = { value: 0 };
+  const grain = { value: noiseTexture() },
+    contact = { value: contactSheet(model, true) };
+  const aoMaps = [null, contact.value];
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, { clockS, clay, grain, contact, twilight });
+    shader.vertexShader =
+      'attribute float surfaceID; varying vec3 campusPos; varying float surf;\n' +
+      shader.vertexShader.replace(
+        '#include <project_vertex>',
+        `
+        surf=surfaceID;
+        vec4 at=vec4(transformed,1.);
+        #ifdef USE_INSTANCING
+          at=instanceMatrix*at;
+        #endif
+        campusPos=(modelMatrix*at).xyz;
+        #include <project_vertex>`,
+      );
+    shader.fragmentShader =
+      shared +
+      shader.fragmentShader.replace(
+        'vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;',
+        surface,
+      );
+  };
+  const sky = new THREE.Mesh(
+    new THREE.SphereGeometry(20, 32, 18),
+    new THREE.ShaderMaterial({
+      uniforms: { warmth: twilight, sunDir },
+      side: THREE.BackSide,
+      depthWrite: false,
+      vertexShader: skyVertex,
+      fragmentShader: skyFragment,
+    }),
+  );
+  sky.frustumCulled = false;
+  sky.renderOrder = -30;
+  scene.add(sky);
+  const base = new THREE.Mesh(
+    new THREE.PlaneGeometry(4200, 4200),
+    new THREE.MeshBasicMaterial({ color: 0xe6eae3 }),
+  );
+  base.rotation.x = -Math.PI / 2;
+  base.position.y = -1.99;
+  scene.add(base);
+  const buildingMeshes = [];
+  function add(mesh, d) {
+    let layer = layers[d.layer];
+    if (!layer) {
+      layer = layers[d.layer] = new THREE.Group();
+      layer.name = d.layer;
+      scene.add(layer);
+    }
+    mesh.name = d.name;
+    mesh.userData.id = d.id;
+    mesh.castShadow = d.cast !== false;
+    mesh.receiveShadow = true;
+    if (d.layer === 'buildings') buildingMeshes.push(mesh);
+    layer.add(mesh);
+  }
+  const ponds = [];
+  for (const d of model.parts) {
+    const geo = geometry(d);
+    if (d.layer === 'water') {
+      ponds.push(geo);
+      continue;
+    }
+    add(new THREE.Mesh(geo, material), d);
+  }
+  const matrix = new THREE.Matrix4(),
+    scale = new THREE.Vector3();
+  const foliage = new THREE.MeshLambertMaterial({
+    map: leavesTexture(),
+    vertexColors: true,
+    alphaTest: 0.4,
+    alphaToCoverage: true,
+    side: THREE.DoubleSide,
+  });
+  foliage.onBeforeCompile = material.onBeforeCompile;
+  for (const d of model.instances) {
+    const geo = geometry(lite ? smaller(d) : d),
+      mesh = new THREE.InstancedMesh(geo, material, d.transforms.length);
+    d.transforms.forEach(([x, y, z, angle, sx, sy, sz], i) => {
+      matrix
+        .makeRotationY(-angle)
+        .scale(scale.set(sx, sy, sz))
+        .setPosition(x, y, z);
+      mesh.setMatrixAt(i, matrix);
+    });
+    mesh.computeBoundingSphere();
+    add(mesh, d);
+    if (d.layer === 'trees' && !lite) {
+      const leaves = new THREE.InstancedMesh(leavesGeometry(d), foliage, d.transforms.length);
+      leaves.instanceMatrix = mesh.instanceMatrix;
+      leaves.computeBoundingSphere();
+      add(leaves, { ...d, cast: false });
+    }
+  }
+  const geo = mergeGeometries(ponds);
+  geo.translate(0, -WATER_LEVEL, 0);
+  geo.rotateX(Math.PI / 2);
+  const water = new Reflector(geo, {
+    textureWidth: lite ? 384 : 896,
+    textureHeight: lite ? 256 : 576,
+    multisample: 0,
+    clipBias: 0.0024,
+    shader: waterShader,
+  });
+  water.rotation.x = -Math.PI / 2;
+  water.position.y = WATER_LEVEL;
+  water.material.uniforms.seconds = clockS;
+  water.material.uniforms.warmth = twilight;
+  const mirrorRender = water.onBeforeRender.bind(water);
+  let distanceToWater = 0,
+    waterDirty = true;
+  water.onBeforeRender = (r, s, c) => {
+    const on = !lite && distanceToWater < 146 && clay.value < 0.5;
+    water.material.uniforms.mirror.value = on ? 1 - THREE.MathUtils.smoothstep(distanceToWater, 102, 146) : 0;
+    if (on && waterDirty) {
+      waterDirty = false;
+      mirrorRender(r, s, c);
+    }
+  };
+  scene.add(water);
+  scene.fog = new THREE.FogExp2(0xdce8e8, 0.00125);
+
+  function invalidate() {
+    renderer.shadowMap.needsUpdate = true;
+    waterDirty = true;
+  }
+  function setSun(warm = false) {
+    twilight.value = warm ? 1 : 0;
+    sunDir.value.set(...(warm ? [-0.93, 0.48, 0.49] : [-0.61, 1.09, 0.66])).normalize();
+    sun.position.copy(sun.target.position).addScaledVector(sunDir.value, 678);
+    sun.intensity = warm ? 3.34 : 2.84;
+    sun.color.set(warm ? 0xffc084 : 0xffebce);
+    hemi.color.set(warm ? 0xc1d3eb : 0xc6defc);
+    hemi.groundColor.set(warm ? 0xe0aa86 : 0xf3dabc);
+    hemi.intensity = warm ? 1.45 : 1.46;
+    scene.fog.color.set(warm ? 0xefc4a0 : 0xdce9eb);
+    base.material.color.set(warm ? 0xeadac7 : 0xe5eae4);
+    invalidate();
+  }
+  function setPlants(visible) {
+    layers.trees.visible = layers.flora.visible = visible;
+    const index = +visible;
+    contact.value = aoMaps[index] ??= contactSheet(model, visible);
+    invalidate();
+  }
+  function setStyle(mode) {
+    clay.value = mode === 'clay' ? 1 : 0;
+    setSun(mode === 'dusk');
+  }
+  function setCity(visible) {
+    layers.city.visible = visible;
+    waterDirty = true;
+  }
+  setSun();
+  function resize(width, height) {
+    const ratio = Math.min(
+      window.devicePixelRatio || 1,
+      lite ? 1.05 : 1.75,
+      Math.sqrt((lite ? 1420000 : 4100000) / (width * height)),
+    );
+    renderer.setPixelRatio(ratio);
+    renderer.setSize(width, height, false);
+    post?.setSize(canvas.width, canvas.height);
+    waterDirty = true;
+  }
+  function render(camera, t, changed = true) {
+    clockS.value = t;
+    const { x, y, z } = camera.position;
+    distanceToWater = Math.min(Math.hypot(x + 46, z - 57, y), Math.hypot(x + 200, z + 62, y));
+    if (changed) waterDirty = true;
+    scene.fog.density = (post ? 0.00096 : 0.00142) / (1 + Math.max(y - 15, 0) * 0.0039);
+    if (post) post.draw(scene, camera);
+    else renderer.render(scene, camera);
+  }
+  return {
+    renderer,
+    scene,
+    layers,
+    buildingMeshes,
+    resize,
+    render,
+    setStyle,
+    setPlants,
+    setCity,
+    invalidate,
+  };
+}

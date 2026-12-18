@@ -1,0 +1,27 @@
+{
+  "name": "virtual-shs",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "node tools/plan.mjs && node tools/build.mjs && node tools/site-plan.mjs && node tools/inventory.mjs",
+    "web": "node tools/build.mjs --web",
+    "model": "node tools/build.mjs --model",
+    "test": "node --test tools/check.test.mjs",
+    "preview": "node tools/preview.mjs",
+    "screenshots": "node tools/preview.mjs --images"
+  },
+  "dependencies": {
+    "earcut": "3.0.2",
+    "esbuild": "0.25.12",
+    "polygon-clipping": "0.15.7",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "gltf-validator": "2.0.0-dev.3.10",
+    "playwright-core": "1.56.1"
+  }
+}
