@@ -2,6 +2,7 @@
 import { writeFileSync } from 'node:fs';
 import clip from 'polygon-clipping';
 import { campus, area, rect, circle, side, dist, eachEdge } from '../src/geo.js';
+import { westPath } from '../src/lake-bridge.js';
 
 function rounded(p) {
   return p.map(([x, z]) => [Math.round(x * 1000) / 1000, Math.round(z * 1000) / 1000]);
@@ -84,6 +85,7 @@ for (const { id, p, kind } of campus.paths) {
   else paths.push(...rings);
 }
 const extra = [
+  westPath,
   [
     [-2, 123],
     [-2, 130],
@@ -284,6 +286,7 @@ terraces.push(
   rect(-194, -92, -187, -80),
   rect(-347, -165, -266, -93),
   rect(-353, -98, -307, -73),
+  rect(-322.93, -73.2, -313.44, -69.17),
   rect(-476, -164, -343, -155),
   rect(-379, -210, -336, -165),
   rect(-471, -210, -372, -164),

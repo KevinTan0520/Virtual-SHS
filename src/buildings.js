@@ -4,6 +4,10 @@ import { block, windowBay, inscription, hip, canopy, roofDeck, door } from './ar
 import { dining, diningAccess } from './dining.js';
 import { lawson } from './lawson.js';
 import { gym, gymAccess, sportsLink } from './gym.js';
+import { westWing } from './west.js';
+import { westTerrace } from './west-terrace.js';
+import { westGallery } from './west-gallery.js';
+import { badminton, badmintonAccess, tennis, primary } from './west-sports.js';
 import * as H from './heritage.js';
 import * as N from './modern.js';
 
@@ -19,9 +23,10 @@ const bespoke = new Map([
   [368379409, N.nianci],
   [-16439316, N.yifu],
   [368388947, gym],
-  [368388944, N.tennis],
-  [1284115123, N.badminton],
-  ...[4, 5, 6, 7, 8].map((n) => [1284115120 + n, N.westWing]),
+  [368388944, tennis],
+  [377203973, primary],
+  [1284115123, badminton],
+  ...[4, 5, 6, 7, 8].map((n) => [1284115120 + n, westWing]),
 ]);
 const dormitories = new Set([960668927, 960668928, 1202230007, 1202230008, 1202230009, 1202230010]);
 const names = {
@@ -135,9 +140,6 @@ function ancillary(g, d) {
     case 1284115121:
       block(g, d, { floors: 5, style: 'school', h: 17.6, doorSide: 's', roofExtras: true });
       break;
-    case 377203973:
-      block(g, d, { floors: 4, style: 'modern', doorSide: 'w', roofExtras: true });
-      break;
     case 1324963595:
       for (let i = 0; i < 7; i++)
         g.box(i % 2 ? 0x729aa3 : 0x8badae, -315.52 + i, 0, 37.43, 0.97, 0.48 + i * 0.33, 29.24);
@@ -172,6 +174,7 @@ export function buildings(model) {
     if ([1276448417].includes(d.id)) continue;
     if (d.id === 368388943) diningAccess(model);
     else if (d.id === 368388947) gymAccess(model);
+    else if (d.id === 1284115123) badmintonAccess(model);
     else if (d.id === 368378798) {
       model.solid([
         [-33.1, -10.84],
@@ -194,10 +197,6 @@ export function buildings(model) {
       model.floors.push({ p: rect(-7.83, 7, 7.83, 12.52), y: 0.64, ramp: [1, 12.52, 10.94] });
     } else model.solid(d.p, d.holes);
   }
-  model.add('west-gallery', '西楼连廊与架空平台', 'buildings', N.westGallery);
-  model.floors.push(
-    { p: rect(-423.66, -126.6, -408.64, 15.9), y: 4.16 },
-    { p: rect(-413.17, -128.12, -350.59, -113.79), y: 4.16 },
-    { p: rect(-405.72, -114.04, -398.25, -106.27), y: 4.16, ramp: [1, -106.31, -114] },
-  );
+  model.add('west-gallery', '西楼玻璃连廊与折梯', 'buildings', westGallery);
+  model.add('west-deck', '西楼架空平台与花池', 'buildings', (g) => westTerrace(g, model));
 }

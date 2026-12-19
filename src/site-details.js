@@ -1,6 +1,7 @@
 import { TAU, campus, eachEdge, along, random, lerp, dist, inside, within, near } from './geo.js';
 import { C, tint, metal } from './materials.js';
 import { WATER_LEVEL, PIER } from './terrain.js';
+import { shoreRail, westPath } from './lake-bridge.js';
 import { inscription } from './architecture.js';
 
 // Repeated details are kept in their own layer to leave the building meshes editable.
@@ -31,23 +32,17 @@ function lamp(g, banner) {
     inscription(g, '上海中学', 0.4, 2.57, 0.026, 0.226, true, 0xf7dfab, 1.41);
   }
 }
-function woodworking(g) {
-  for (const s of [-1, 1]) {
-    g.box(C.dark, s * 0.725, 0.07, 0, 0.082, 0.47, 0.54);
-    g.beam(C.dark, [s * 0.725, 0.38, -0.16], [s * 0.725, 0.99, -0.32], 0.048, 5);
-  }
-  for (let j = 0; j < 5; j++) g.box(0x916144, 0, 0.53, -0.16 + j * 0.106, 2.08, 0.07, 0.089);
-  for (let j = 0; j < 3; j++) g.box(0x936043, 0, 0.666 + j * 0.127, -0.228 - 0.03 * j, 2.08, 0.105, 0.067);
-}
 function banks(g) {
   for (const l of campus.lakes) {
     const col = l.id === 368392993 ? 0x654d36 : 0x765f48;
-    eachEdge(l.p, (a, b, w, angle) => {
-      // Leave the actual bridge and pavilion approaches open.
+    eachEdge(l.p, (start, end, _length, angle) => {
+      const ends = l.id === 368392993 ? shoreRail(start, end) : [start, end];
+      if (!ends) return;
+      const [a, b] = ends,
+        w = dist(a, b);
       const n = Math.ceil(w / 2.12);
       for (let j = 0; j < n; j++) {
         const p = lerp(a, b, (j + 0.5) / n);
-        if (near(...p, PIER, 1.87, false) || dist(p, [-36, 82.55]) < 3.24) continue;
         g.frame(...p, angle, () => {
           const span = w / n;
           g.box(col, 0, 0.3, 0, span + 0.045, 0.116, 0.092);
@@ -55,6 +50,10 @@ function banks(g) {
           g.box(col, 0, 0.743, 0, span + 0.045, 0.064, 0.058);
           g.box(col, -span * 0.5, 0.088, 0, 0.153, 1.063, 0.15);
           g.box(tint(col, 1.23), -span * 0.5, 1.146, 0, 0.172, 0.046, 0.172);
+          if (j === n - 1 && b !== end) {
+            g.box(col, span * 0.5, 0.088, 0, 0.153, 1.063, 0.15);
+            g.box(tint(col, 1.23), span * 0.5, 1.146, 0, 0.172, 0.046, 0.172);
+          }
           for (const sign of [-1, 0, 1]) g.box(col, sign * span * 0.235, 0.39, 0, 0.06, 0.368, 0.074);
         });
       }
@@ -83,13 +82,13 @@ function spray(g) {
 export function details(model) {
   model.add('lakeside', '湖岸木栏', 'site', banks);
   const lamps = [],
-    banners = [],
-    benches = [];
+    banners = [];
   const nearObstacle = (x, z) =>
     model.obstacles.some((o) => within(x, z, o, 0.36)) ||
     model.trees.some((t) => Math.hypot(t.x - x, t.z - z) < 1.56) ||
     campus.lakes.some((l) => within(x, z, l, 0.66)) ||
-    near(x, z, PIER, 1.35, false);
+    near(x, z, PIER, 1.35, false) ||
+    near(x, z, westPath, 1.35, false);
   function row(p, step, collection, rot = 0, offset = 0) {
     along(
       p,
@@ -137,15 +136,6 @@ export function details(model) {
         15.91,
         lamps,
       );
-    row(
-      [
-        [s * 13.3, -16.57],
-        [s * 35.13, -16.57],
-      ],
-      10.88,
-      benches,
-      Math.PI,
-    );
   }
   row(
     [
@@ -184,32 +174,6 @@ export function details(model) {
   );
   row(
     [
-      [-117.7, 16.12],
-      [-47, 15.6],
-    ],
-    20.05,
-    benches,
-  );
-  row(
-    [
-      [-213.42, -45.4],
-      [-183.72, -49.22],
-    ],
-    9.38,
-    benches,
-    Math.PI,
-  );
-  row(
-    [
-      [38, -111.17],
-      [65.61, -110.86],
-    ],
-    13.9,
-    benches,
-    Math.PI,
-  );
-  row(
-    [
       [-63.49, 42.12],
       [-61.5, 71.6],
     ],
@@ -242,7 +206,6 @@ export function details(model) {
   );
   model.repeat('lamp', '庭院灯', 'site', (g) => lamp(g, false), lamps);
   model.repeat('banner', '林荫道灯旗', 'site', (g) => lamp(g, true), banners);
-  model.repeat('bench', '长椅', 'site', woodworking, benches);
   model.repeat('lake-spray', '念慈湖喷泉', 'site', spray, [
     [-191.49, WATER_LEVEL, -65.34, 0, 1, 1, 1],
     [-213.51, WATER_LEVEL, -59.58, 0, 0.85, 0.89, 0.85],

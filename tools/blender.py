@@ -57,6 +57,16 @@ def material(spec):
     nt.links.new(colors.outputs['Color'], bsdf.inputs['Base Color'])
     bsdf.inputs['Roughness'].default_value = spec['pbrMetallicRoughness']['roughnessFactor']
     bsdf.inputs['Metallic'].default_value = spec['pbrMetallicRoughness']['metallicFactor']
+    if spec.get('alphaMode') == 'BLEND':
+        alpha=spec['pbrMetallicRoughness']['baseColorFactor'][3]
+        tint=nt.nodes.new('ShaderNodeMath')
+        tint.operation='MULTIPLY'
+        tint.inputs[1].default_value=alpha
+        tint.location=(-185,-125)
+        nt.links.new(colors.outputs['Alpha'],tint.inputs[0])
+        nt.links.new(tint.outputs[0],bsdf.inputs['Alpha'])
+        mat.diffuse_color=(.54,.72,.78,alpha)
+        mat.surface_render_method='DITHERED'
     return mat
 
 

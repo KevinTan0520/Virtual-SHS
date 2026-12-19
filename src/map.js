@@ -4,6 +4,17 @@ import { whole, axis, places, searchPlaces, byMesh } from './places.js';
 import { aim } from './navigation.js';
 import { icon, placeIcon } from './icons.js';
 import { umbrellaPoints } from './lawson.js';
+import { pavilionFloor, slab } from './lake-bridge.js';
+import {
+  podium,
+  lightwells,
+  linkOutline,
+  roofLawn,
+  roofCanopy,
+  roofPlanting,
+  roofOutline,
+  stairFootprints,
+} from './west-plan.js';
 
 const $ = (s) => document.querySelector(s);
 const colors = { 教学: '#205b4e', 文体: '#984f38', 园林: '#247073', 生活: '#676043', 校门: '#735533' };
@@ -53,7 +64,8 @@ export function baseMap(ctx, trees, mini = false) {
     ctx.fill();
   }
   for (const l of campus.lakes) fill(l.p, '#73b9bc', [], '#5aa3a8', 1.27);
-  line(campus.grounds.find((g) => g.kind === 'pier').p, '#fff8ea', 3.8);
+  fill(slab, '#fff8ea', [], '#a49c83', 0.52);
+  fill(pavilionFloor, '#fff8ea');
   fill(rect(-309.45, 6.33, -284.35, 30.59), '#77ad99');
   for (const x of [-303, -290.82]) {
     fill(rect(x - 4.5, 9.46, x + 4.5, 27.46), '#6099b2', [], '#fdfbf3', 0.65);
@@ -66,8 +78,8 @@ export function baseMap(ctx, trees, mini = false) {
       0.72,
     );
   }
-  for (const { kind, p } of campus.grounds) {
-    if (p.length < 3) continue;
+  for (const { id, kind, p } of campus.grounds) {
+    if (p.length < 3 || id === 1328400967) continue;
     if (['soccer', 'basketball', 'swimming_pool', 'tennis'].includes(kind)) {
       fill(
         p,
@@ -137,16 +149,24 @@ export function baseMap(ctx, trees, mini = false) {
         0.39,
       );
   }
+  fill(podium, '#ebbb68', lightwells, '#c79144', 0.51);
+  for (const p of stairFootprints) fill(p, '#f4e6cc', [], '#b1854b', 0.43);
   const landmarks = new Set([
     368378798, 368378799, 960668929, 960668931, 368388940, 960668935, 960668933, 1019979777,
   ]);
   for (const b of campus.buildings) {
+    if (b.id === 1284115122 || b.id === 1284115123) continue;
     ctx.save();
     ctx.translate(1.6, 2.15);
     fill(b.p, '#5364514f', b.holes);
     ctx.restore();
     fill(b.p, landmarks.has(b.id) ? '#d4a07e' : '#d4c4a7', b.holes, '#a79375', mini ? 1.8 : 0.92);
   }
+  fill(linkOutline, '#ebbb68', [], '#c79144', 0.51);
+  fill(roofOutline, '#d2d1c6', [], '#938972', 0.64);
+  fill(roofLawn, '#96ae66');
+  for (const p of roofPlanting) fill(p, '#66824c');
+  fill(roofCanopy, '#fcfaf1', [], '#959995', 0.33);
   if (!mini)
     for (const [x, z] of umbrellaPoints) {
       ctx.beginPath();
@@ -308,7 +328,12 @@ export function directory(nav, model, { visit, choose, interrupt }) {
       const active = spot === focus,
         lw = ctx.measureText(spot.name).width + 13,
         lh = w < 420 ? 19 : 22;
-      const off = spot.id === 'nianci-lake' ? 13 : spot.id === 'lawson' ? -39 : -14;
+      const off =
+        spot.id === 'nianci-lake' || spot.id === 'bridge'
+          ? 13
+          : spot.id === 'lawson' || spot.id === 'west-deck'
+            ? -39
+            : -14;
       const l = clamp(x - lw / 2, 3, w - lw - 3),
         t = clamp(y - lh * 0.5 + off, 4, h - lh - 3);
       ctx.beginPath();
@@ -325,7 +350,7 @@ export function directory(nav, model, { visit, choose, interrupt }) {
       const box = { spot, l, r: l + lw, t, b: t + lh };
       hit.push(box);
       boxes.push(box);
-      if (spot.id === 'lawson') {
+      if (spot.id === 'lawson' || spot.id === 'west-deck') {
         ctx.fillStyle = colors[spot.kind];
         ctx.fillRect(x - 0.6, t + lh, 1.2, y - 3 - (t + lh));
       }
@@ -502,14 +527,14 @@ export function directory(nav, model, { visit, choose, interrupt }) {
     }
     const x = (e.offsetX - tx) / scale,
       z = (e.offsetY - ty) / scale;
-    const obj = [...campus.buildings, ...campus.lakes].find((f) => within(x, z, f));
-    if (obj) {
-      const place =
-        byMesh.get(String(obj.id)) || (obj.id === 1207987637 ? places.find((p) => p.id === 'lake') : null);
-      if (place) {
-        go(place);
-        return;
-      }
+    const obj =
+      inside(x, z, slab) || inside(x, z, pavilionFloor)
+        ? 'lake-bridge'
+        : [...campus.buildings, ...campus.lakes].find((f) => within(x, z, f))?.id;
+    const place = byMesh.get(String(obj));
+    if (place) {
+      go(place);
+      return;
     }
     if (flat) return;
     if (inside(x, z, campus.boundary)) {

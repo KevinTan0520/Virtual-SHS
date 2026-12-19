@@ -1,5 +1,5 @@
 import { writeFileSync } from 'node:fs';
-import { M } from '../src/materials.js';
+import { M, guardHeights } from '../src/materials.js';
 import { campus } from '../src/geo.js';
 import { allPlaces } from '../src/places.js';
 import { Navigation } from '../src/navigation.js';
@@ -19,6 +19,10 @@ const shading = new Map([
   [M.WATER, 3],
   [M.POOL, 3],
   [M.LEAF, 4],
+  [M.GUARD, 5],
+  [M.CURTAIN, 6],
+  [M.STEEL, 2],
+  [M.HEDGE, 4],
 ]);
 const materials = [
   ['墙体与地面', 0.91, 0],
@@ -26,9 +30,16 @@ const materials = [
   ['金属', 0.39, 0.54],
   ['水面', 0.22, 0.16],
   ['植被', 0.94, 0],
-].map(([name, roughnessFactor, metallicFactor]) => ({
+  ['渐变玻璃栏板', 0.28, 0.12, 0.63],
+  ['通透玻璃幕墙', 0.16, 0.22, 0.55],
+].map(([name, roughnessFactor, metallicFactor, alpha]) => ({
   name,
-  pbrMetallicRoughness: { roughnessFactor, metallicFactor },
+  pbrMetallicRoughness: {
+    roughnessFactor,
+    metallicFactor,
+    ...(alpha ? { baseColorFactor: [1, 1, 1, alpha] } : {}),
+  },
+  ...(alpha ? { alphaMode: 'BLEND', doubleSided: true } : {}),
 }));
 
 function pad(n) {
@@ -53,11 +64,13 @@ function extrema(array) {
   }
   return { min, max };
 }
-function rgba(rgb) {
+function rgba(part) {
+  const rgb = part.c,
+    heights = guardHeights(part);
   const colors = new Uint8Array((rgb.length / 3) * 4);
   for (let i = 0, j = 0; i < rgb.length; i += 3, j += 4) {
     for (let n = 0; n < 3; n++) colors[j + n] = Math.round(Math.min(1, rgb[i + n]) * 255);
-    colors[j + 3] = 255;
+    colors[j + 3] = heights?.[i / 3] ? 64 : 255;
   }
   return colors;
 }
@@ -119,7 +132,7 @@ export function exportGLB(model, path) {
     const attributes = {
       POSITION: accessor(d.p, vertices, 'VEC3', 5126, extrema(d.p)),
       NORMAL: accessor(d.n, vertices, 'VEC3', 5126),
-      COLOR_0: accessor(rgba(d.c), vertices, 'VEC4', 5121, { normalized: true }),
+      COLOR_0: accessor(rgba(d), vertices, 'VEC4', 5121, { normalized: true }),
     };
     const batches = materials.map(() => []);
     for (let j = 0; j < d.i.length; j += 3) {

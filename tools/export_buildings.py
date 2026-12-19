@@ -11,7 +11,7 @@ import bpy
 import numpy as np
 
 ROOT=Path(__file__).resolve().parents[1]
-TYPES={'窗玻璃':1,'金属':15,'水面':7,'植被':8}
+TYPES={'窗玻璃':1,'金属':15,'水面':7,'植被':8,'渐变玻璃栏板':16,'通透玻璃幕墙':17}
 
 
 def data(items,dtype):

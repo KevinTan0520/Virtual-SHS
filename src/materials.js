@@ -16,9 +16,31 @@ export const M = {
   PAPER: 13,
   POOL: 14,
   METAL: 15,
+  GUARD: 16,
+  CURTAIN: 17,
+  STEEL: 18,
+  DECK: 19,
+  HEDGE: 20,
 };
 export const pigment = (type, color) => type * 0x1000000 + color;
 export const kind = (m) => Math.floor(m / 0x1000000);
+
+// A pane on a stair can slope more than half a metre across its width.
+// Find its vertical edges, so the frosted band follows the rake on export too.
+export function guardHeights({ p, m, i }) {
+  if (!m.includes(M.GUARD)) return null;
+  const height = new Uint8Array(m.length);
+  for (let j = 0; j < i.length; j += 3) {
+    if (m[i[j]] !== M.GUARD) continue;
+    for (let corner = 0; corner < 3; corner++) {
+      const a = i[j + corner],
+        b = i[j + ((corner + 1) % 3)];
+      if (Math.abs(p[3 * a] - p[3 * b]) < 0.001 && Math.abs(p[3 * a + 2] - p[3 * b + 2]) < 0.001)
+        height[p[3 * a + 1] > p[3 * b + 1] ? a : b] = 1;
+    }
+  }
+  return height;
+}
 export function tint(m, t) {
   const c = (v) => Math.min(255, Math.max(0, Math.round((v & 255) * t)));
   return pigment(kind(m), c(m >> 16) * 65536 + c(m >> 8) * 256 + c(m));
@@ -65,4 +87,6 @@ export const C = {
   pool: pigment(M.POOL, 0x37adbd),
   paper: pigment(M.PAPER, 0xd2d8d3),
   lamp: pigment(M.LAMP, 0xffedc6),
+  guard: pigment(M.GUARD, 0xb2d8db),
+  curtain: pigment(M.CURTAIN, 0x7695ad),
 };

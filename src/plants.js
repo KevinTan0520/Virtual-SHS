@@ -1,6 +1,7 @@
 import { campus, bounds, inside, within, near, random, TAU, along, dist, rect, mix } from './geo.js';
 import { M, pigment, leaf, tint } from './materials.js';
 import { ground, FLOWER, PIER } from './terrain.js';
+import { westPath } from './lake-bridge.js';
 
 const bark = pigment(M.BARK, 0x66503c);
 const species = {
@@ -174,8 +175,9 @@ export function plants(model) {
       (o) => x >= o.l - r && x <= o.r + r && z >= o.t - r && z <= o.b + r && within(x, z, o, r),
     ) &&
     !campus.lakes.some((l) => inside(x, z, l.p) || near(x, z, l.p, 0.67)) &&
-    !near(x, z, PIER, 1.35, false);
-  function place(x, z, type, h, w = 1, spacing = 2.54, manual = true) {
+    !near(x, z, PIER, 1.35, false) &&
+    !near(x, z, westPath, 1.35, false);
+  function place(x, z, type, h, w = 1, spacing = 2.54, manual = true, variation = rng) {
     const thin = type === 'redwood' || type === 'ginkgo',
       rad = h * (thin ? 0.156 : 0.34) * w;
     if (
@@ -188,11 +190,11 @@ export function plants(model) {
     if (trees.some((t) => (t.x - x) ** 2 + (t.z - z) ** 2 < Math.max(spacing, (t.r + rad) * 0.72) ** 2))
       return;
     const y = groundAltitude(model.floors, x, z);
-    const variant = rng() < 0.5 ? 0 : 1;
+    const variant = variation() < 0.5 ? 0 : 1;
     const id = type + '_' + variant;
     if (!groups.has(id)) groups.set(id, { id, type, variant, ts: [] });
     const s = h / 10;
-    const t = [x, y, z, TAU * rng(), s * w, s, s * w * (0.86 + 0.25 * rng())];
+    const t = [x, y, z, TAU * variation(), s * w, s, s * w * (0.86 + 0.25 * variation())];
     // Hand-placed avenues can cross a path. Retain the spacing of the rest of the row.
     if (manual && onRoute(x, z)) return;
     groups.get(id).ts.push(t);
@@ -586,6 +588,24 @@ export function plants(model) {
       (0.77 + rng() * 0.42);
     place(x, z, type, h, 0.82 + rng() * 0.36, dense ? 4.58 : 6.33, false);
   }
+  // Keep new planting at the bend independent of the established shrub
+  // distribution elsewhere. No random understory here beside the stairs.
+  const understoryCount = trees.length,
+    westRng = random(5213);
+  for (const [x, z, h] of [
+    [-405, -70.9, 6.9],
+    [-399.7, -74.2, 5.7],
+    [-402, -67.1, 5.3],
+    [-394.1, -73.5, 5.1],
+    [-355.9, -75.1, 5.3],
+    [-349.8, -73.6, 5.92],
+    [-342.4, -72.06, 5.6],
+    [-332.4, -65.6, 8.3],
+    [-325.07, -65.2, 9.4],
+    [-327.68, -61.9, 6.7],
+  ]) {
+    place(x, z, h > 8 ? 'redwood' : 'plane', h, 0.69, 3.3, true, westRng);
+  }
   for (const { id, type, variant, ts } of groups.values()) {
     const [name, col] = species[type];
     const make = ['redwood', 'cedar'].includes(type) ? conifer : broadleaf;
@@ -600,7 +620,7 @@ export function plants(model) {
   const shrubs = [[], [], [], []],
     types = [0x64903e, 0x406836, 0x8f433c, 0xb1ba52];
   for (let i = 0; i < 3900; i++) {
-    const t = trees[Math.floor(rng() * trees.length)],
+    const t = trees[Math.floor(rng() * understoryCount)],
       a = rng() * TAU,
       r = 0.78 + rng() * 2.6;
     const x = t.x + Math.cos(a) * r,

@@ -49,7 +49,7 @@ npm run preview
 
 ### 重建 Blender 工程
 
-已用 Blender 4.5.7 LTS 验证。以下第一条命令会覆盖 `model/Virtual-SHS.blend`，请先保存手工修改的副本。命令中的 `blender` 可换成 Blender 可执行文件的完整路径。后两条命令分别用于重新打开校验和渲染四张静帧。
+已用 Blender 4.5.7 LTS 验证。以下第一条命令会覆盖 `model/Virtual-SHS.blend`，请先保存手工修改的副本。命令中的 `blender` 可换成 Blender 可执行文件的完整路径。后两条命令分别用于重新打开校验和渲染七张静帧。
 
 ```powershell
 blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/blender.py
@@ -67,13 +67,18 @@ blender --background --disable-autoexec model/Virtual-SHS.blend --python-exit-co
 | --- | --- |
 | [data/campus.json](../data/campus.json) | 校界、建筑、道路、湖面、场地与周边街坊的平面快照 |
 | [tools/plan.mjs](../tools/plan.mjs) | 路宽、补绘小径、广场和多边形裁切。地面更新后运行完整构建 |
-| [src/terrain.js](../src/terrain.js) | 地形、湖岸、亭桥、花坛和地面高度 |
+| [src/terrain.js](../src/terrain.js) | 地形、湖岸、亭顶、花坛和地面高度 |
+| [src/lake-bridge.js](../src/lake-bridge.js) | 九曲桥和中兴亭。桥面边线、石栏和碰撞面共用折点，西岸步道单独铺地，岸边木栏在桥头和亭边收口 |
 | [src/heritage.js](../src/heritage.js) | 龙门楼、先棉堂、中兴楼、大礼堂、办公楼、工程楼 |
-| [src/modern.js](../src/modern.js) | 甄陶楼、逸夫楼、念慈楼、西楼、网球中心和羽毛球馆 |
+| [src/modern.js](../src/modern.js) | 甄陶楼、逸夫楼、念慈楼 |
+| [src/west.js](../src/west.js)、[src/west-gallery.js](../src/west-gallery.js) | 西楼 A–E 翼、悬挑端部、屋顶花园、折梯剖面与玻璃连廊 |
+| [src/west-plan.js](../src/west-plan.js)、[src/west-terrace.js](../src/west-terrace.js) | 平台边线、下沉开口、五处外梯与柱网。三维场景、地图、通行测试共用平台与楼梯坐标。体育连廊的栏杆开口由两端的梯宽和梯顶位置决定 |
+| [src/west-sports.js](../src/west-sports.js)、[src/west-detail.js](../src/west-detail.js) | 羽毛球馆及屋顶草坪、网球中心、小学楼、栏板、格窗和种植池。屋面以 `west-plan.js` 中的 `roofOutline`、`roofLawn`、`roofCanopy` 和 `roofPlanting` 为准 |
+| [src/glazing.js](../src/glazing.js)、[src/materials.js](../src/materials.js) | 连廊幕墙和玻璃栏板。透明度沿栏板局部高度变化，在网页版、GLB 和 Blender 中分别渲染 |
 | [src/dining.js](../src/dining.js)、[src/gym.js](../src/gym.js)、[src/lawson.js](../src/lawson.js) | 本部食堂、体育馆与北侧连廊、校内罗森及门前伞桌。楼梯平台与扶墙共用梯段端点。伞桌模型、碰撞范围和地图标记共用一组位置 |
 | [src/buildings.js](../src/buildings.js) | 楼体编号与生成函数、附属建筑、实体和坡道的通行范围 |
 | [src/sports.js](../src/sports.js)、[src/gates.js](../src/gates.js) | 场地和入口造型 |
-| [src/plants.js](../src/plants.js)、[src/site-details.js](../src/site-details.js) | 树列、灌木、栏杆、灯和座椅 |
+| [src/plants.js](../src/plants.js)、[src/site-details.js](../src/site-details.js) | 树列、灌木、湖岸木栏、路灯和喷泉 |
 | [src/places.js](../src/places.js) | 名称、搜索别名、定位点、观察位置和步行落脚点 |
 | [src/navigation.js](../src/navigation.js)、[src/controls.js](../src/controls.js) | 地面与台阶、镜头切换、防穿墙、全屏锁定与本地偏好 |
 | [src/movement.js](../src/movement.js) | 步行动量、转向、阻力、制动、车轮及脚踏相位 |
@@ -94,6 +99,9 @@ python -X utf8 tools/extract.py xuhui.osm candidate.json
 - `?view=campus` 打开全校视角。
 - `?view=longmen&mode=walk` 从龙门楼正前方开始步行。
 - `?view=west&style=clay&trees=0&labels=0` 查看西楼去植被白模。
+- `?view=west-deck&mode=walk` 从架空平台上方出发。将地点换为 `west`、`track` 或 `courts` 可分别查看临跑道立面、南弯道和篮球场。
+- `?view=badminton` 查看羽毛球馆屋顶。用 `?view=sports-link` 查看东侧外梯，加上 `&mode=fly` 俯看体育馆端部栏杆，或用 `&mode=walk` 从连廊上出发。
+- `?view=bridge` 俯看九曲桥和中兴亭。加上 `&mode=walk` 从桥西端向东看。
 - `?view=longmen&mode=bike&third=1` 打开第三人称骑行，停止时拖动鼠标可绕着车看。
 - `?view=lawson&mode=walk&third=0` 打开第一人称店前视角。`?view=lawson` 从上方看店门和蓝色阳伞桌。其他地点可用 `dining`、`gym` 和 `volleyball`。
 

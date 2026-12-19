@@ -17,6 +17,9 @@ for title,stem,width,samples in [
     ('全校总览','overview',2560,18),
     ('校园中轴','aerial',2240,20),
     ('西楼','west-campus',1760,16),
+    ('西楼平台','west-terrace',1760,28),
+    ('九曲桥','bridge-stone',1760,28),
+    ('羽毛球馆','west-lawn',1760,20),
     ('甄陶楼','zhentao',1760,16)
 ]:
     camera=next(o for o in scene.objects if o.type=='CAMERA' and o.name.endswith('· '+title))

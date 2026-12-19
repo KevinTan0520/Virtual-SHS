@@ -1,10 +1,11 @@
 import ground from '../data/ground.json' with { type: 'json' };
-import { campus, byID, circle, area, bounds, inside, rect, random, eachEdge, TAU } from './geo.js';
+import { campus, circle, area, bounds, inside, rect, random, eachEdge, TAU } from './geo.js';
 import { C, M, grass, pigment, stone, tint, leaf } from './materials.js';
 import { inscription } from './architecture.js';
+import { bridgeHeight, columnHalf, lakeBridge, pavilionCenter, pavilionAngle } from './lake-bridge.js';
 export { ground };
 export const WATER_LEVEL = -0.61;
-export const PIER = byID.get(1207987638).p;
+export { PIER } from './lake-bridge.js';
 export const FLOWER = [-0.19, 56.7];
 
 export function landscape(model) {
@@ -171,7 +172,7 @@ function pavilion(g, x, z, size, y, stoneRoof) {
   g.frame(x, z, 0, () => {
     const r = size / 2,
       frame = stoneRoof ? stone(0xb9b1a0) : 0x815033;
-    g.box(C.concrete, 0, y - 0.32, 0, size + 0.51, 0.32, size + 0.51);
+    if (!stoneRoof) g.box(C.concrete, 0, y - 0.32, 0, size + 0.51, 0.32, size + 0.51);
     for (const s of [-1, 1])
       for (const v of [-1, 1]) {
         g.post(frame, s * r, y, v * r, 0.16, 3.11, 8);
@@ -182,9 +183,9 @@ function pavilion(g, x, z, size, y, stoneRoof) {
     const col = stoneRoof ? 0x6b7471 : 0x654f45;
     for (let j = 0; j < 4; j++)
       g.frame(0, 0, (j * Math.PI) / 2, () => {
-        const line = (t, u) => {
+        const line = (t, u, drop = 0) => {
           const width = (r + 0.95) * (1 - 0.955 * t);
-          return [u * width, y + 3.57 + Math.pow(t, 1.91) * 2.26 + 0.45 * u * u * (1 - t), width];
+          return [u * width, y + 3.57 + Math.pow(t, 1.91) * 2.26 + 0.45 * u * u * (1 - t) - drop, width];
         };
         for (let k = 0; k < 12; k++) {
           const a = k / 6 - 1,
@@ -193,7 +194,16 @@ function pavilion(g, x, z, size, y, stoneRoof) {
             const t = i / 5,
               f = (i + 1) / 5;
             g.face(col, line(t, a), line(t, b), line(f, b), line(f, a));
+            if (stoneRoof)
+              g.face(0x8f8879, line(t, a, 0.138), line(f, a, 0.138), line(f, b, 0.138), line(t, b, 0.138));
             g.beam(0x4a554f, line(t, a), line(f, a), k === 0 ? 0.105 : 0.041, 5);
+          }
+          if (stoneRoof) {
+            // Turn the sweeping eave down and seat its underside on the square lintel.
+            g.face(frame, line(0, a), line(0, a, 0.138), line(0, b, 0.138), line(0, b));
+            const seat = (u) => [u * (r + 0.19), y + 3.47, r + 0.19];
+            g.face(frame, line(0.2, a, 0.138), seat(a), seat(b), line(0.2, b, 0.138));
+            g.beam(frame, line(0, a, 0.119), line(0.2, a, 0.119), k === 0 ? 0.092 : 0.033, 6);
           }
           g.beam(frame, line(0, a), line(0, b), 0.094, 5);
         }
@@ -236,38 +246,13 @@ export function water(model) {
     });
   }
   model.add('lake-bridge', '九曲桥与中兴亭', 'site', (g) => {
-    const pale = stone(0xc8bca9);
-    eachEdge(
-      PIER,
-      (a, b, w, ang) => {
-        g.frame(...a, ang, () => {
-          g.box(pale, w / 2, -0.04, 0, w + 0.51, 0.33, 2.49);
-          g.box(tint(pale, 1.08), w / 2, 0.28, 0, w + 0.57, 0.085, 2.57);
-          const n = Math.max(1, Math.round(w / 2.17));
-          for (let i = 0; i <= n; i++) {
-            const x = (w * i) / n;
-            if (i % 2 === 0) for (const s of [-1, 1]) g.box(0x8b8a7d, x, -1.87, 0.82 * s, 0.31, 1.92, 0.34);
-            for (const s of [-1, 1]) {
-              const z = 1.14 * s;
-              g.box(pale, x, 0.31, z, 0.185, 1.01, 0.21);
-              g.box(pale, x, 1.29, z, 0.22, 0.153, 0.25);
-              if (i === n) continue;
-              const span = w / n,
-                u = x + span * 0.5;
-              for (const y of [0.54, 1.16, 0.97]) g.box(pale, u, y, z, span, 0.119, 0.14);
-              for (const f of [-0.375, 0, 0.375])
-                g.box(pale, u + f * span, 0.647, z, span * 0.246, 0.348, 0.122);
-            }
-          }
-        });
-      },
-      false,
-    );
-    pavilion(g, -35.87, 82.55, 3.7, 0.36, true);
+    lakeBridge(g, model);
+    g.frame(...pavilionCenter, pavilionAngle, () => pavilion(g, 0, 0, 2 * columnHalf, bridgeHeight, true));
+  });
+  model.add('wolong', '卧龙亭', 'site', (g) => {
     pavilion(g, -42.3, -93.39, 4.54, 0.29, false);
     inscription(g, '卧龙亭', -42.3, 3.61, -90.84, 0.36, false, C.gold);
   });
-  model.floors.push({ bridge: PIER, y: 0.372 }, { p: rect(-38.16, 80.37, -33.75, 84.69), y: 0.36 });
   model.add('lilies', '湖面浮叶', 'site', (g) => {
     for (const [x, z, r] of [
       [-49, 37, 3.15],

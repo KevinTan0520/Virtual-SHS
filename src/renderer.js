@@ -8,6 +8,7 @@ import { contactPass } from './ambient.js';
 import { leavesGeometry, leavesTexture } from './canopy.js';
 import { smaller } from './low-detail.js';
 import { createCharacter } from './character.js';
+import { glazingMaterial, extractGlazing } from './glazing.js';
 
 function geometry(part) {
   const g = new THREE.BufferGeometry();
@@ -150,7 +151,9 @@ export function createRenderer(canvas, model, { lite = false } = {}) {
   Object.assign(sun.shadow.camera, { left: -392, right: 392, top: 355, bottom: -355, near: 5, far: 1360 });
   sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.bias = -0.000071;
-  sun.shadow.normalBias = 0.145;
+  // A low resolution shadow texel spans twice as much ground. Keep the
+  // basketball surface out of its own shadow at shallow viewing angles.
+  sun.shadow.normalBias = sun.shadow.mapSize.x <= 2048 ? 0.25 : 0.145;
   sun.shadow.intensity = 0.98;
   sun.target.position.set(-162, 0, -86);
   const hemi = new THREE.HemisphereLight(0xe0eefb, 0xf0d8b8, 1.84);
@@ -247,17 +250,22 @@ export function createRenderer(canvas, model, { lite = false } = {}) {
     mesh.userData.id = d.id;
     mesh.castShadow = d.cast !== false;
     mesh.receiveShadow = true;
-    if (d.layer === 'buildings') buildingMeshes.push(mesh);
+    // The pavilion lives in the site layer. Its roof also needs to stop
+    // third-person cameras, and the bridge is selectable from the lake view.
+    if (d.layer === 'buildings' || d.id === 'lake-bridge') buildingMeshes.push(mesh);
     layer.add(mesh);
   }
   const ponds = [];
+  const clear = glazingMaterial(twilight, clay);
   for (const d of model.parts) {
     const geo = geometry(d);
     if (d.layer === 'water') {
       ponds.push(geo);
       continue;
     }
+    const sheet = extractGlazing(d, geo);
     add(new THREE.Mesh(geo, material), d);
+    if (sheet) add(new THREE.Mesh(sheet, clear), { ...d, cast: false });
   }
   const matrix = new THREE.Matrix4(),
     scale = new THREE.Vector3();

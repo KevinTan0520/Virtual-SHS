@@ -1,6 +1,6 @@
 # 上海中学 · 徐汇校区三维漫游
 
-[打开漫游](index.html)　·　[个人仓库](https://github.com/KevinTan0520/Virtual-SHS)　·　[Blender 整校工程](model/Virtual-SHS.blend)　·　[通用 GLB](model/Virtual-SHS.glb)　·　[矢量总平面图](docs/campus-plan.svg)　·　[建筑校核表](docs/buildings.md)
+[打开漫游](index.html)　·　[更新记录](CHANGELOG.md)　·　[个人仓库](https://github.com/KevinTan0520/Virtual-SHS)　·　[Blender 整校工程](model/Virtual-SHS.blend)　·　[通用 GLB](model/Virtual-SHS.glb)　·　[矢量总平面图](docs/campus-plan.svg)　·　[建筑校核表](docs/buildings.md)
 
 ![从南门上空看龙门楼、中兴湖和大礼堂](docs/views/axis.jpg)
 
@@ -29,6 +29,30 @@
 模型采用米制坐标，覆盖 56 个建筑轮廓、109 个校内交通要素、中兴湖与念慈湖。轮廓数含分翼、附楼和亭子。主楼群按校方影像分栋建模，西区采用 2024 年西楼投入使用后的布局。保留庭院、退台、架空连廊、岸线、桥面和主要运动场地。
 
 这是非官方模型，以室外漫游为主。校内微地形、多数楼高和背立面含估算。罗森室内陈列和门前伞桌的数量、间距为示意，其他楼宇主要表现外观。逸夫楼暂按校方开放日照片复原，翻修后的外观待核。[资料来源与取舍](docs/sources.md)列明各处依据。
+
+## 西区步行路线
+
+按 **G** 搜索「西楼平台」可直接到达二层黄色平台。从地面出发时，沿田径场北弯道走到羽毛球馆西侧的室外楼梯，上楼后绕过花池，沿馆外侧向北走，再沿 A 楼往东下至篮球场。可以在架空层下穿，也可以在平台上方通过。玻璃连廊和羽毛球馆屋顶草坪供外观查看。
+
+| [操场看西楼](index.html?view=west&mode=walk) | [西楼平台](index.html?view=west-deck&mode=walk) |
+| --- | --- |
+| [![折梯与玻璃连廊](docs/views/west-field.jpg)](docs/views/west-field.jpg) | [![黄色平台、连廊与花池](docs/views/west-garden.jpg)](docs/views/west-garden.jpg) |
+| [篮球场看 A 楼和网球中心](index.html?view=courts&mode=walk) | [羽毛球馆与屋顶草坪](index.html?view=badminton) |
+| [![篮球场](docs/views/west-courts.jpg)](docs/views/west-courts.jpg) | [![羽毛球馆的草坪和北侧顶棚](docs/views/west-roof.jpg)](docs/views/west-roof.jpg) |
+| [羽毛球馆东侧外梯](index.html?view=sports-link) | [体育连廊靠体育馆一端](index.html?view=sports-link&mode=fly) |
+| [![两段外梯与休息平台](docs/views/west-stairs.jpg)](docs/views/west-stairs.jpg) | [![连廊端部玻璃栏杆](docs/views/west-end.jpg)](docs/views/west-end.jpg) |
+
+按 **G** 搜索「体育连廊」。鸟瞰对准羽毛球馆东侧外梯，步行从[连廊平台](docs/views/west-link.jpg)出发，飞行从篮球场上方看体育馆端部。北梯通往篮球场，南梯通往跑道。
+
+另见[田径场南弯道](docs/views/track-south.jpg)、[连廊转角](docs/views/west-deck.jpg)及 Blender 渲染的[平台近景](docs/views/west-terrace.jpg)和[羽毛球馆屋面](docs/views/west-lawn.jpg)。
+
+## 中兴湖九曲桥
+
+按 **G** 搜索「九曲桥」或「中兴亭」。步行视角从西岸桥头出发，沿石栏向前，到第一个弯向右转，再向左转穿过中兴亭。可以向东走出亭子，也可以向北接上湖边小径。另见[桥亭的 Blender 渲染](docs/views/bridge-stone.jpg)。
+
+| [九曲桥与中兴亭](index.html?view=bridge) | [从西岸过桥](index.html?view=bridge&mode=walk) |
+| --- | --- |
+| [![九曲桥全貌](docs/views/lake-bridge.jpg)](docs/views/lake-bridge.jpg) | [![桥面与镂空石栏](docs/views/bridge-walk.jpg)](docs/views/bridge-walk.jpg) |
 
 ## 操作
 
@@ -59,7 +83,7 @@
 
 ## 继续建模
 
-- 在 Blender 中打开 `model/Virtual-SHS.blend`，展开「03 建筑与校门」，可按楼名选择。工程内置 38 台相机，对应 36 个地点和 2 个总览视角。按小键盘句点聚焦选中物体，按小键盘 0 查看活动相机。
+- 在 Blender 中打开 `model/Virtual-SHS.blend`，展开「03 建筑与校门」可按楼名选择，桥亭在「04 桥亭与设施」中。工程内置 41 台相机，对应 39 个地点和 2 个总览视角。按小键盘句点聚焦选中物体，按小键盘 0 查看活动相机。
 - 角色和自行车为独立 GLB，导入 Blender 后可单独编辑四肢、车轮、车把、曲柄和脚踏。播放时间轴查看原地循环动作。网页按输入和实际移动距离实时计算动作。
 - `model/Virtual-SHS.glb` 保留米制位置、中文分组、材质、顶点色与共享树木网格。导入后启用材质预览或顶点色。
 - [编辑与重建说明](docs/editing.md)包含单栋楼从 Blender 回写网页、调整场地数据、运行验证和更新整校工程的方法。

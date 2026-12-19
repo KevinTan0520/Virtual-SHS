@@ -1,6 +1,8 @@
 import { C, stone, metal, tint, glass } from './materials.js';
-import { rect, transform } from './geo.js';
-import { facades, trim, windowBay, door, inscription, railing, stairs } from './architecture.js';
+import { rect } from './geo.js';
+import { facades, trim, windowBay, door, inscription, stairs } from './architecture.js';
+import { link, linkOutline, linkRails, courtStair, trackStair } from './west-plan.js';
+import { guardedEdge, stairway } from './west-terrace.js';
 
 const wall = stone(0xe5d5ad),
   rib = stone(0xc6c6b5),
@@ -118,11 +120,9 @@ function glazedApron(g) {
       g.box(pale, 6.42 * s, 0, 1.42, 0.35, 8.94, 0.38);
       g.box(pale, 6.42 * s, 8.58, 0.72, 0.35, 0.37, 1.66);
     }
-    g.box(0x684431, 0, 4.63, 1.56, 12.9, 4.51, 0.241);
-    g.panel(0xdcb87c, 0, 4.75, 1.708, 12.54, 4.27);
-    g.panel(0xb4542f, 0, 4.82, 1.719, 12.34, 0.48);
-    inscription(g, '上海市上海中学', 0, 7.69, 1.75, 0.89, false, 0x993a23, 1.37);
-    inscription(g, '欢迎您', 0, 6.31, 1.75, 0.83, false, 0x993a23, 1.53);
+    g.box(0x8c9390, 0, 4.53, 1.56, 12.9, 4.7, 0.38);
+    g.box(0x393d40, 0, 4.64, 1.78, 12.7, 4.51, 0.19);
+    g.panel(0x181b22, 0, 4.74, 1.902, 12.51, 4.31);
   });
 }
 export function gym(g) {
@@ -191,73 +191,44 @@ export function gymAccess(model) {
   });
 }
 
-// The walkway on the basketball side is a raised ochre deck with a passage below.
+// An open passage below the two stair approaches, with a glazed guard
+// tracing the full exposed perimeter of the upper landing.
 export function sportsLink(g, model) {
-  const origin = [-323.87, -86.84, 0.018],
-    local = transform(...origin);
-  const stairsX = 3.4;
-  g.frame(...origin, () => {
-    g.box(0xe1e5dc, 0, 3.71, 0, 47.51, 0.46, 14.57);
-    g.box(0xd8a449, 0, 4.17, 0, 47.4, 0.092, 14.45);
-    for (const s of [-1, 1]) {
-      for (const [a, b] of s < 0
-        ? [[-23.68, 23.68]]
-        : [
-            [-23.68, stairsX - 2.1],
-            [stairsX + 2.1, 23.68],
-          ]) {
-        g.box(0xf0e5c9, (a + b) / 2, 4.18, s * 7.2, b - a, 0.31, 0.22);
-        railing(
-          g,
-          [
-            [a, 7.18 * s],
-            [b, 7.18 * s],
-          ],
-          4.43,
-          0.904,
-          grid,
-        );
-      }
-      for (let i = -3; i <= 3; i++) {
-        const x = i * 7.44,
-          z = s * 5.6;
-        g.box(C.ivory, x, 0.04, z, 0.48, 3.76, 0.52);
-        model.solid(
-          rect(x - 0.24, z - 0.26, x + 0.24, z + 0.26).map((p) => local(...p)),
-          [],
-          3.75,
-        );
-        g.box(C.lamp, x + 1.55, 3.67, z * 0.62, 1.44, 0.063, 0.209);
-      }
-      const u = 8.65 * s;
-      g.box(C.ivory, u, 4.26, 0, 5.2, 0.51, 6.08);
-      g.box(C.sky, u, 4.77, 0, 4.86, 0.07, 5.71);
-      for (let j = -2; j <= 2; j++) g.box(grid, u + j * 1.09, 4.84, 0, 0.083, 0.103, 5.92);
-      model.solid(
-        rect(u - 2.62, -3.03, u + 2.62, 3.03).map((p) => local(...p)),
-        [],
-        5,
-        3.65,
-      );
+  const { west, east, north, south, level } = link;
+  const z = (north + south) * 0.5,
+    x = (west + east) * 0.5;
+  const underside = level - 0.55;
+  g.prism(C.ivory, linkOutline, underside, 0.46);
+  g.prism(0xe8ab46, linkOutline, level - 0.09, 0.09, [], 0xf2b74c);
+  for (const line of linkRails) {
+    guardedEdge(g, model, line, level);
+    // The fascia terminates at the stair stringers, not across the top tread.
+    g.line(pale, line, level - 0.194, 0.154, 0.204, false, 0);
+  }
+  for (const s of [-1, 1]) {
+    const v = z + s * 5.58;
+    for (let j = 0; j < 7; j++) {
+      const u = x + (j - 3) * 7.35;
+      g.box(C.ivory, u, 0.04, v, 0.48, underside - 0.04, 0.52);
+      model.solid(rect(u - 0.24, v - 0.26, u + 0.24, v + 0.26), [], underside);
+      // Centre the fittings in the six spans, never past the outside columns.
+      if (j < 6) g.box(C.lamp, u + 7.35 / 2, underside - 0.064, z + s * 3.49, 1.44, 0.064, 0.21);
     }
-    g.box(wall, 23.48, 0, 0.69, 0.49, 3.73, 12.72);
-    model.solid(rect(23.21, -5.71, 23.73, 7).map((p) => local(...p)));
-    const x = stairsX;
-    stairs(g, x, 7.25, 0.07, 4.11, 4.19, 25, 0.33);
-    for (const sign of [-1, 1]) {
-      const u = x + sign * 2.03;
-      g.beam(grid, [u, 5.14, 7.3], [u, 1.02, 15.55], 0.062);
-      for (let i = 0; i <= 8; i++) g.post(grid, u, 4.22 - 0.51 * i, 7.33 + i * 1.026, 0.045, 1.01, 6);
-    }
-    model.floors.push(
-      {
-        p: rect(x - 1.96, 7.11, x + 1.96, 15.63).map((p) => local(...p)),
-        flight: [local(x, 15.5), local(x, 7.25)],
-        base: 0.09,
-        y: 4.26,
-        stairs: true,
-      },
-      { p: rect(-23.65, -7, 23.5, 7.32).map((p) => local(...p)), y: 4.26 },
-    );
-  });
+    const u = x + s * 8.65;
+    g.box(C.ivory, u, level, z, 5.2, 0.51, 6.08);
+    g.box(C.sky, u, level + 0.51, z, 4.86, 0.07, 5.71);
+    for (let j = -2; j <= 2; j++) g.box(grid, u + j * 1.09, level + 0.58, z, 0.083, 0.103, 5.92);
+    model.solid(rect(u - 2.62, z - 3.03, u + 2.62, z + 3.03), [], level + 0.78, underside);
+  }
+  const returnWall = rect(east - 0.54, north + 1.32, east - 0.05, south - 0.22);
+  g.prism(wall, returnWall, 0, underside);
+  model.solid(returnWall, [], underside);
+  model.floors.push({ p: linkOutline, y: level, overhead: true });
+  // The foot of the north flight straddles the court edge and the lower path.
+  const [u, v] = courtStair.bottom;
+  const half = courtStair.width / 2 + 0.064;
+  const sill = rect(u - half, v - 1.28, u + half, v);
+  g.prism(C.concrete, sill, 0.055, courtStair.ground - 0.055, [], C.lime);
+  model.floors.push({ p: sill, y: courtStair.ground });
+  for (const s of [courtStair, trackStair]) stairway(g, model, s);
 }

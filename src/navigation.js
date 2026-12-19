@@ -44,12 +44,7 @@ export class WalkSurface {
         const [u, v, a, b, h] = f.hill;
         const t = ((x - u) / a) ** 2 + ((z - v) / b) ** 2;
         if (t < 1) y = Math.max(y, 0.036 + h * (1 - t) ** 2);
-      } else if (f.bridge) {
-        if (near(x, z, f.bridge, 0.93, false)) {
-          bridge = true;
-          y = f.y;
-        }
-      } else if (inside(x, z, f.p)) {
+      } else if (within(x, z, f)) {
         if (f.stairs && bike) return NaN;
         if (f.y === 0.09) extension = true;
         if (f.flight) {
@@ -67,35 +62,33 @@ export class WalkSurface {
           const rise = mix(f.base ?? 0, f.y, clamp(((index ? z : x) - a) / (b - a), 0, 1));
           y = Math.max(y, rise);
         } else if (f.y < 0.9 || prev >= f.y - 0.53) y = Math.max(y, f.y);
-        if (f.y === 0.36) bridge = true;
+        if (f.bridge) bridge = true;
       }
     }
     if (!extension && (!inside(x, z, campus.boundary) || near(x, z, campus.boundary, 0.39))) return NaN;
     if (!bridge && campus.lakes.some((d) => inside(x, z, d.p) || near(x, z, d.p, 0.48))) return NaN;
-    if (
-      !bridge &&
-      near(x, z, this.floors.find((f) => f.bridge).bridge, 1.41, false) &&
-      x > -58.1 &&
-      x < -38.4
-    )
-      return NaN;
+
     if (x > -410 && x < -316 && z > -66 && z < 100) y = Math.max(0.148, y);
     if (x > -346 && x < -268 && z > -160 && z < -96) y = Math.max(0.151, y);
     return y;
   }
-  nearest(x, z, max = 86, bike = false) {
-    let y = this.floor(x, z, 0, bike);
+  nearest(x, z, max = 86, bike = false, level = 0) {
+    let y = this.floor(x, z, level, bike);
     if (Number.isFinite(y)) return [x, y, z];
     for (let r = 0.55; r <= max; r += r < 4 ? 0.5 : 1.5) {
       const n = clamp(Math.ceil(r * 4), 12, 72);
       for (let j = 0; j < n; j++) {
         const u = x + Math.sin((TAU * j) / n) * r,
           v = z + Math.cos((TAU * j) / n) * r;
-        y = this.floor(u, v, 0, bike);
+        y = this.floor(u, v, level, bike);
         if (Number.isFinite(y)) return [u, y, v];
       }
     }
     return [0, 0.087, 34];
+  }
+  fromAbove(x, z, bike) {
+    const floor = this.floors.find((f) => f.overhead && within(x, z, f));
+    return this.nearest(x, z, 86, bike, floor?.y);
   }
   move(p, dx, dz, heading) {
     if (!dx && !dz) return;
@@ -146,6 +139,10 @@ export function aim(p) {
 }
 function orbitPose(p, focus, r) {
   p.radius = clamp(r, 7.5, 2480);
+  if (p.ground > 0 && p.pitch > 0) {
+    const upper = Math.asin(clamp((focus[1] - p.ground - 1.56) / p.radius, -1, 1));
+    p.pitch = Math.min(p.pitch, upper);
+  }
   const len = p.radius * Math.cos(p.pitch);
   p.x = focus[0] - Math.sin(p.yaw) * len;
   p.y = focus[1] - p.radius * Math.sin(p.pitch);
@@ -226,26 +223,35 @@ export class Navigation {
     const o = place;
     const portrait = this.aspect < 0.94 ? o.portrait : null;
     if (onFoot(mode)) {
-      const [x, y, z] = this.walk.nearest(...(portrait?.walk ?? o.walk), 86, mode === 'bike');
-      const target = o === axis || o === whole ? [0, 7.82, 6] : o.look;
+      const [x, y, z] = this.walk.nearest(...(portrait?.walk ?? o.walk), 86, mode === 'bike', o.level);
+      const target = o === axis || o === whole ? [0, 7.82, 6] : (portrait?.walkLook ?? o.walkLook ?? o.look);
       const pose = sight(
         [x, y + heightFor(mode), z],
         target,
-        mode === 'bike' ? 76 : (portrait?.walkFov ?? 68),
+        mode === 'bike' ? 76 : (portrait?.walkFov ?? o.walkFov ?? 68),
       );
       pose.ground = y;
       pose.pitch = mode === 'bike' ? -0.125 : cap(pose.pitch, 0.38);
       return pose;
     }
     const aspect = this.aspect;
-    if (portrait) {
+    const alternate = mode === 'fly' && (portrait?.fly ?? o.fly);
+    const framing = alternate || (portrait?.eye ? portrait : o);
+    if (framing.fitAspect) {
+      // Keep the entire subject framed even when the viewport is narrower than the reference.
+      const half = ((framing.fov ?? o.orbitFov) * Math.PI) / 360;
+      const fov = (360 / Math.PI) * Math.atan(Math.tan(half) * Math.max(1, framing.fitAspect / aspect));
+      return { ...sight(framing.eye, framing.look, fov), ground: o.level ?? 0 };
+    }
+    if (portrait?.eye) {
       // Keep the same horizontal span on tall phones, without pulling into foliage.
       const half = (portrait.fov * Math.PI) / 360;
       const fov = (360 / Math.PI) * Math.atan(Math.tan(half) * clamp(0.46 / aspect, 0.74, 1.16));
-      return sight(portrait.eye, portrait.look, fov);
+      return { ...sight(portrait.eye, portrait.look, fov), ground: o.level ?? 0 };
     }
     if (o === axis && aspect < 0.8) return sight([5, 135, 246], [0, 3, -7], mode === 'fly' ? 54 : 46);
-    const cfg = sight(o.eye, o.look, mode === 'fly' ? 54 : 42);
+    const cfg = sight(o.eye, o.look, o.orbitFov ?? (mode === 'fly' ? 54 : 42));
+    cfg.ground = o.level ?? 0;
     if (o === whole) return frameCampus(cfg, aspect);
     if (aspect < 1.19) {
       const r = cfg.radius * (o === axis ? clamp(1.12 / aspect, 1, 1.57) : clamp(1.28 / aspect, 1, 1.98));
@@ -277,7 +283,7 @@ export class Navigation {
     this.place = null;
     this.station = false;
     if (onFoot(this.mode)) {
-      const [u, h, v] = this.walk.nearest(x, z, 86, this.mode === 'bike');
+      const [u, h, v] = this.walk.fromAbove(x, z, this.mode === 'bike');
       this.flyTo(
         {
           ...this.pose,
@@ -323,7 +329,7 @@ export class Navigation {
     const [x, , z] = old === 'orbit' ? aim(p) : [p.x, 0, p.z];
     const next = { ...p };
     if (onFoot(mode)) {
-      const [u, h, v] = this.walk.nearest(x, z, 86, mode === 'bike');
+      const [u, h, v] = this.walk.fromAbove(x, z, mode === 'bike');
       Object.assign(next, {
         x: u,
         y: h + heightFor(mode),
@@ -364,7 +370,7 @@ export class Navigation {
     if (this.mode === 'orbit') {
       const center = aim(p);
       p.yaw += dx * 0.005;
-      p.pitch = clamp(p.pitch - dy * 0.0048, -1.553, -0.083);
+      p.pitch = clamp(p.pitch - dy * 0.0048, -1.553, p.ground > 0 ? 0.64 : -0.083);
       orbitPose(p, center, p.radius);
     } else {
       const k = locked ? 0.0023 : 0.0046;

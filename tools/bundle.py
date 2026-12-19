@@ -6,7 +6,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / 'Virtual-SHS.zip'
 PATTERNS = [
-    '.gitignore', 'README.md', 'index.html', 'package.json', 'package-lock.json',
+    '.gitignore', 'README.md', 'CHANGELOG.md', 'index.html', 'package.json', 'package-lock.json',
     'model/Virtual-SHS.glb', 'model/Virtual-SHS.blend', 'model/Student.glb', 'model/Rider.glb',
     'src/*.html', 'src/*.js', 'src/*.css', 'data/*.json', 'docs/*.md', 'docs/*.svg',
     'docs/*.txt', 'docs/views/*.jpg', 'tools/*.mjs', 'tools/*.py', 'tools/*.ps1',

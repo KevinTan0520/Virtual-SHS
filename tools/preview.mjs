@@ -120,13 +120,18 @@ async function run(page, touch) {
   assert.equal(await title(), '全校总览');
   if (!touch) await shot(page, 'campus');
   await click('#mini');
-  assert.equal(await page.locator('#results button').count(), 38);
+  assert.equal(await page.locator('#results button').count(), 41);
   await click('[data-scale="1.3"]');
   await click('[data-scale="1"]');
   await click('#categories button:has-text("园林")');
   assert.ok((await page.locator('#results button').count()) >= 3);
   await click('#results button:has-text("中兴湖")');
   assert.equal(await title(), '中兴湖');
+  await click('#find');
+  await page.fill('#query', '中兴亭');
+  await press('Enter');
+  await render(page);
+  assert.equal(await title(), '九曲桥');
   await click('#find');
   await page.fill('#query', '图书馆');
   await press('Enter');
@@ -295,6 +300,10 @@ async function checkControls(p) {
     ['蓝色阳伞', '校内罗森'],
     ['食堂', '本部食堂'],
     ['体育馆', '体育馆'],
+    ['西楼平台', '西楼平台'],
+    ['屋顶草坪', '羽毛球馆'],
+    ['羽毛球馆外梯', '体育连廊'],
+    ['网球中心', '网球中心'],
   ]) {
     await press('g');
     await p.fill('#query', term);
@@ -314,6 +323,17 @@ async function featureImages() {
     ['gym', 'view=gym&mode=walk'],
     ['lawson', 'view=lawson&mode=walk'],
     ['umbrellas', 'view=lawson'],
+    ['track-south', 'view=track&mode=walk'],
+    ['west-deck', 'view=west-deck'],
+    ['lake-bridge', 'view=bridge'],
+    ['bridge-walk', 'view=bridge&mode=walk'],
+    ['west-field', 'view=west&mode=walk'],
+    ['west-courts', 'view=courts&mode=walk'],
+    ['west-garden', 'view=west-deck&mode=walk'],
+    ['west-roof', 'view=badminton'],
+    ['west-stairs', 'view=sports-link'],
+    ['west-end', 'view=sports-link&mode=fly'],
+    ['west-link', 'view=sports-link&mode=walk'],
   ]) {
     const p = await open(1440, 900, false, '?ui=0&' + params);
     if (drag) {

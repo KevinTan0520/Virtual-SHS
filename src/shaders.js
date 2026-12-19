@@ -96,6 +96,21 @@ if(k==1){
   light=mix(col,vec3(.36,.79,.86),caustic*.62);
 }else if(k==15){
   light+=vec3(.1,.08,.055)*pow(max(.0,dot(reflect(-eye,norm),normalize(vec3(-.5,1.,.51)))),12.);
+}else if(k==18){
+  vec3 v=reflect(-eye,norm);
+  vec3 metal=mix(vec3(.086,.082,.078),vec3(.53,.66,.72),smoothstep(-.09,.15,v.y));
+  metal+=vec3(.29,.3,.28)*exp(-abs(v.y-.18)*9.);
+  metal*=.75+.25*sin(7.*v.x-4.*v.z+2.);
+  light=mix(light,metal,.74);
+}else if(k==19){
+  light=max(light+col*vec3(.19,.16,.13),col*vec3(.71,.69,.71));
+  light*=1.+.083*dust.x+.08*dust.z;
+}else if(k==20){
+  vec2 st=proj+point.y*vec2(.48,.56);
+  float textureNoise=texture2D(grain,st*.115).g-.5;
+  float foliageShade=noise2(st*5.1)-.5;
+  light=(light+.14*col)*(1.+textureNoise*.79+foliageShade*.46);
+  light+=vec3(.085,.077,.043)*smoothstep(.25,.45,textureNoise);
 }
 if(clay>.5&&k!=7&&k!=14&&k!=13){
   vec3 illumination=clamp((reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)/max(vec3(.012),col),.09,1.4);

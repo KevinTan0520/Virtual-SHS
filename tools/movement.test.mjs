@@ -19,6 +19,7 @@ import { placeById, searchPlaces } from '../src/places.js';
 import { wheelRadius } from '../src/movement.js';
 import { dist, lerp, transform, TAU } from '../src/geo.js';
 import { umbrellaPoints } from '../src/lawson.js';
+import { bridgeHeight, PIER, pavilionCenter, rails, slab, westPath, westShore } from '../src/lake-bridge.js';
 
 const model = createCampus(),
   surface = new WalkSurface(model);
@@ -192,7 +193,7 @@ test('Both dining stairs reach the upper doors, allow descent and preserve the l
   assert.equal(n.mode, 'walk');
 });
 function surfaceHeight(id) {
-  const part = model.parts.find((m) => m.sourceId === id);
+  const part = model.parts.find((m) => m.sourceId === id || m.id === id);
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(part.p, 3));
   geometry.setIndex(new BufferAttribute(part.i, 1));
@@ -203,6 +204,71 @@ function surfaceHeight(id) {
     return ray.intersectObject(mesh, false)[0]?.point.y;
   };
 }
+test('The actual bridge deck, both bends, posts and stone rails have no gaps', () => {
+  const height = surfaceHeight('lake-bridge');
+  const n = PIER.length;
+  const across = (i, f) => lerp(slab[i], slab[2 * n - i - 1], f);
+  for (let i = 1; i < n; i++) {
+    for (const t of [0.0001, 0.01, 0.15, 0.45, 0.65, 0.98, 0.9999]) {
+      for (const f of [0.16, 0.24, 0.5, 0.76, 0.84]) {
+        const p = lerp(across(i - 1, f), across(i, f), t);
+        close(height(...p, 1.91), bridgeHeight);
+        // A visitor needs 29 cm clearance in addition to the rail itself.
+        if (f < 0.2 || f > 0.8) assert.ok(Number.isNaN(surface.floor(...p, bridgeHeight)));
+        else close(surface.floor(...p, bridgeHeight), bridgeHeight);
+      }
+    }
+    for (const rail of rails) {
+      const a = rail[i - 1],
+        b = rail[i];
+      const count = Math.ceil(dist(a, b) / 0.09);
+      for (let j = 0; j <= count; j++) {
+        const p = lerp(a, b, j / count);
+        assert.ok(height(...p, 1.91) > bridgeHeight + 0.95, 'open handrail at ' + p);
+        assert.ok(Number.isNaN(surface.floor(...p, bridgeHeight)), 'walk through rail at ' + p);
+      }
+    }
+  }
+  close(dist(westShore, PIER.at(-1)), 0.305);
+  assert.ok(height(...westPath.at(-1), 1) < bridgeHeight);
+  for (const d of [0.2, 0.5, 0.8]) {
+    const p = lerp(westPath[0], westPath[1], d);
+    assert.equal(height(...p), undefined, 'bridge extends over dry path');
+    assert.ok(surface.floor(...p) < 0.1);
+  }
+  for (const t of [-0.0001, 0.0001, 0.24, 0.6, 1]) {
+    const p = lerp(PIER[0], pavilionCenter, t);
+    close(height(...p, 1.91), bridgeHeight);
+    close(surface.floor(...p, bridgeHeight), bridgeHeight);
+  }
+});
+
+test('Both pavilion exits and the west approach connect in both directions on foot and by bike', () => {
+  for (const exit of [
+    [-32.16, 82.75],
+    [-36.01, 79.36],
+  ]) {
+    const route = [westPath[0], westPath[1], ...PIER.toReversed(), pavilionCenter, exit];
+    for (const path of [route, route.toReversed()])
+      for (const bike of [false, true]) {
+        const [x, z] = path[0],
+          pose = { x, z, ground: surface.floor(x, z) };
+        for (const [u, v] of path.slice(1)) {
+          const dx = u - pose.x,
+            dz = v - pose.z;
+          surface.move(pose, dx, dz, bike ? Math.atan2(dx, -dz) : undefined);
+          close(pose.x, u);
+          close(pose.z, v);
+        }
+        assert.ok(pose.ground < 0.1);
+      }
+  }
+  const nav = start('walk', 'bridge');
+  nav.held.add('KeyW');
+  run(nav, 4.75);
+  assert.ok(dist([nav.pose.x, nav.pose.z], PIER.at(-2)) < 0.3 && nav.pose.ground === bridgeHeight);
+});
+
 test('Dining treads, coping and landing share edges and match the walking surface', () => {
   const height = surfaceHeight(368388943);
   const deck = model.floors.find((f) => !f.flight && f.y === 2.55);

@@ -1,9 +1,20 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { campus, rect } from '../src/geo.js';
-import { ground, PIER } from '../src/terrain.js';
+import { ground } from '../src/terrain.js';
+import { pavilionFloor, slab } from '../src/lake-bridge.js';
 import { createCampus } from '../src/scene.js';
 import { nameFor } from '../src/buildings.js';
 import { umbrellaPoints } from '../src/lawson.js';
+import {
+  podium,
+  lightwells,
+  linkOutline,
+  roofLawn,
+  roofCanopy,
+  roofPlanting,
+  roofOutline,
+  stairFootprints,
+} from '../src/west-plan.js';
 
 const out = new URL('../docs/', import.meta.url);
 mkdirSync(out, { recursive: true });
@@ -119,11 +130,11 @@ for (const t of createCampus().trees) {
 }
 draw('</g><g id="hydrography">');
 for (const feature of campus.lakes) shape(feature.p, water, '#428b88', 0.63);
-route(PIER, '#8f8666', 3.9);
-route(PIER, '#faf0d8', 2.72);
+shape(slab, '#faf0d8', '#8f8666', 0.45);
+shape(pavilionFloor, '#faf0d8', '#8f8666', 0.45);
 draw('</g><g id="grounds">');
-for (const { p, kind } of campus.grounds) {
-  if (p.length < 3) continue;
+for (const { id, p, kind } of campus.grounds) {
+  if (p.length < 3 || id === 1328400967) continue;
   if (kind === 'tennis' || kind === 'basketball' || kind === 'swimming_pool' || kind === 'soccer')
     shape(p, kind === 'swimming_pool' ? water : kind === 'soccer' ? '#90bb7d' : sport, '#fffef0', 0.64);
 }
@@ -169,6 +180,8 @@ for (let i = 0; i < 8; i++)
   draw(
     `<rect x="${-409.5 + i * 1.22}" y="${-71.5 + i * 1.22}" width="${93 - 2.44 * i}" height="${177 - 2.44 * i}" rx="${46.5 - i * 1.22}" fill="none" stroke="#f8ebd8" stroke-width=".21"/>`,
   );
+shape(podium, '#f0c473', '#c79144', 0.42, lightwells);
+for (const p of stairFootprints) shape(p, '#f4e6cc', '#b1854b', 0.39);
 dot(0, 56.7, 7.12, '#80a063');
 dot(0, 56.7, 5.75, '#d8a644');
 draw('</g><g id="buildings">');
@@ -180,6 +193,17 @@ for (const b of campus.buildings) {
       ? housing
       : school;
   draw('<g id="b' + b.id + '"><title>' + name + '</title>');
+  if (b.id === 1284115122 || b.id === 1284115123) {
+    if (b.id === 1284115122) shape(linkOutline, '#f0c473', '#c79144', 0.42);
+    else {
+      shape(roofOutline, '#d2d1c6', '#938972', 0.55);
+      shape(roofLawn, '#96ae66');
+      for (const p of roofPlanting) shape(p, '#66824c');
+      shape(roofCanopy, '#fcfaf1', '#959995', 0.33);
+    }
+    draw('</g>');
+    continue;
+  }
   draw('<g transform="translate(1.17 1.3)" fill-opacity=".24">');
   shape(b.p, '#223a2e', 'none', 0, b.holes);
   draw('</g>');
@@ -187,6 +211,7 @@ for (const b of campus.buildings) {
   draw('</g>');
 }
 draw('</g><g id="captions">');
+label(-407.38, -93.89, '西楼平台', 4.1, '#74501d', -90);
 for (const [x, z, t] of [
   [0, 0, '龙门楼'],
   [-3, -82, '大礼堂'],
@@ -244,6 +269,7 @@ for (const [x, z, t] of [
   label(x, z, t, 7.2, t.includes('湖') ? '#185655' : '#28533d');
 for (const [x, z, u, v, t] of [
   [-1, -237, 0, -257, '校史陈列馆'],
+  [-51, 77.4, -55, 104, '九曲桥'],
   [-36, 83, -27, 104, '中兴亭'],
   [-42, -93, -48, -82, '卧龙亭'],
 ]) {

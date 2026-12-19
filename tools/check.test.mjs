@@ -93,14 +93,14 @@ test('Deterministic vegetation, including mobile and desktop collision footprint
     assert.ok(inside(t.x, t.z, campus.boundary));
     assert.ok(!campus.lakes.some((l) => inside(t.x, t.z, l.p)));
   }
-  for (const item of world.instances.filter((o) => ['lamp', 'banner', 'bench'].includes(o.id))) {
+  for (const item of world.instances.filter((o) => ['lamp', 'banner'].includes(o.id))) {
     for (const [x, y, z] of item.transforms) assert.ok(!campus.lakes.some((l) => inside(x, z, l.p)), item.id);
   }
 });
 
-test('36 destinations, 2 overviews, pin links and lookup aliases', () => {
-  assert.equal(places.length, 36);
-  assert.equal(new Set(allPlaces.map((d) => d.id)).size, 38);
+test('39 destinations, 2 overviews, pin links and lookup aliases', () => {
+  assert.equal(places.length, 39);
+  assert.equal(new Set(allPlaces.map((d) => d.id)).size, 41);
   for (const d of places) {
     assert.equal(searchPlaces(d.name)[0].id, d.id);
     for (const id of d.codes) assert.equal(byMesh.get(String(id)), d);
@@ -110,6 +110,11 @@ test('36 destinations, 2 overviews, pin links and lookup aliases', () => {
     ['先棉堂', 'xianmian'],
     ['longmen', 'longmen'],
     ['新南门', 'westgate'],
+    ['黄色平台', 'west-deck'],
+    ['九曲桥', 'bridge'],
+    ['中兴亭', 'bridge'],
+    ['屋顶草坪', 'badminton'],
+    ['羽毛球馆外梯', 'sports-link'],
     ['400号', 'south'],
   ]) {
     assert.equal(searchPlaces(q)[0].id, want);
@@ -120,12 +125,12 @@ test('Every ground preset starts on an accessible surface, facing its building',
   const nav = new Navigation(world);
   for (const d of allPlaces) {
     const [x, z] = d.walk;
-    assert.ok(Number.isFinite(surface.floor(x, z)), d.id);
+    assert.ok(Number.isFinite(surface.floor(x, z, d.level)), d.id);
     for (const mode of ['walk', 'bike']) {
       const p = nav.stationPose(d, mode);
       assert.ok(dist([p.x, p.z], d.walk) < 0.01, d.id);
       assert.ok([p.x, p.y, p.z, p.pitch, p.yaw].every(Number.isFinite));
-      const [a, b, c] = d.look;
+      const [a, b, c] = d.walkLook ?? d.look;
       assert.ok((a - x) * Math.sin(p.yaw) - (c - z) * Math.cos(p.yaw) > 0);
     }
   }
@@ -198,6 +203,27 @@ test('Full-school framing contains the outline at wide and narrow aspect ratios'
   }
 });
 
+test('Both approaches, the stone spans and the pavilion roof fit in the bridge preset', () => {
+  const nav = new Navigation(world),
+    bridge = world.parts.find((o) => o.id === 'lake-bridge');
+  const v = new Vector3();
+  for (const aspect of [360 / 900, 393 / 852, 0.75, 0.93, 0.94, 1, 1.19, 4 / 3, 1.6, 16 / 9, 2.1]) {
+    const camera = new PerspectiveCamera(44, aspect, 0.1, 3400);
+    nav.fit(aspect);
+    nav.visit(byMesh.get('lake-bridge'), 'orbit', 0);
+    nav.updateCamera(camera);
+    for (let i = 0; i < bridge.p.length; i += 3) {
+      v.fromArray(bridge.p, i);
+      if (v.y < 0) continue;
+      v.project(camera);
+      assert.ok(
+        Math.abs(v.x) < 0.85 && Math.abs(v.y) < 0.75 && Math.abs(v.z) < 1,
+        'clipped at aspect ' + aspect,
+      );
+    }
+  }
+});
+
 test('Orbit, pan, zoom, mode transitions and interrupted flights stay finite', () => {
   const nav = new Navigation(world);
   for (const d of allPlaces) {
@@ -240,6 +266,9 @@ test('Khronos glTF validation and an independent GLTFLoader round trip', async (
     '',
   );
   assert.equal(scene.children.length, 7);
+  assert.ok(!world.instances.some((o) => o.id === 'bench'));
+  scene.traverse((o) => assert.doesNotMatch(o.name, /长椅|^bench\b/i));
+  assert.ok(scene.getObjectByName('九曲桥与中兴亭'));
   const b = new Box3().setFromObject(scene);
   assert.ok(b.max.x - b.min.x > 650 && b.max.z - b.min.z > 440);
   assert.ok(b.min.y < -0.6 && b.max.y > 24 && b.max.y < 35);
