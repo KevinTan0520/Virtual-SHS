@@ -41,6 +41,9 @@ button {
   font-size: 14px;
   font-weight: 550;
   white-space: nowrap;
+}
+button,
+#repo {
   transition:
     color 0.16s,
     background-color 0.16s,
@@ -215,12 +218,36 @@ header {
 header > * {
   pointer-events: auto;
 }
+.brand-group {
+  display: flex;
+  align-items: center;
+  border-radius: 17px;
+}
 .brand {
-  height: 61px;
+  height: 59px;
   padding: 7px 16px 7px 8px;
   gap: 11px;
-  border-radius: 17px;
+  border-radius: inherit;
   text-align: left;
+}
+#repo {
+  position: relative;
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+  gap: 7px;
+  padding: 0 16px;
+  border-radius: inherit;
+  font: 700 15px/1 Arial, sans-serif;
+  color: var(--pine);
+  text-decoration: none;
+}
+#repo::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  height: 36px;
+  border-left: 1px solid #24433630;
 }
 .brand .crest {
   width: 44px;
@@ -246,9 +273,9 @@ header > * {
 }
 .identity small {
   font-family: Arial, sans-serif;
-  font-size: 8.5px;
+  font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.132em;
+  letter-spacing: 0.32em;
   color: #536f65;
 }
 #modes {
@@ -673,21 +700,9 @@ header > * {
 #credit a:hover {
   text-decoration: underline;
 }
-#credit span,
-#repo {
+#credit span {
   padding-left: 8px;
   border-left: 1px solid #b4b9ad;
-}
-#repo {
-  display: flex;
-  gap: 2px;
-  align-items: center;
-  font-weight: 700;
-  color: var(--pine);
-}
-#repo i {
-  width: 13px;
-  height: 13px;
 }
 #preferences {
   width: 364px;
@@ -1153,7 +1168,8 @@ pre {
   min-height: 100px;
 }
 @media (hover: hover) {
-  button:hover {
+  button:hover,
+  #repo:hover {
     background-color: #e4ece4;
   }
   button.glass:hover {
@@ -1193,16 +1209,32 @@ pre {
     width: 162px;
   }
 }
+@media (max-width: 1040px) {
+  #repo {
+    padding: 0 11px;
+  }
+  #repo span {
+    display: none;
+  }
+}
 @media (max-width: 860px) {
   :root {
     --edge: 14px;
     --bar: 40px;
   }
+  .brand-group {
+    border-radius: 14px;
+  }
   .brand {
-    height: 48px;
+    height: 46px;
     padding: 5px 12px 5px 6px;
     gap: 8px;
-    border-radius: 14px;
+  }
+  #repo {
+    padding: 0 9px;
+  }
+  #repo::before {
+    height: 32px;
   }
   .brand .crest {
     width: 36px;
@@ -1215,7 +1247,7 @@ pre {
     font-size: 19px;
   }
   .identity small {
-    font-size: 7px;
+    font-size: 8px;
   }
   #modes {
     padding: 4px;
@@ -1617,10 +1649,12 @@ pre {
     grid-column: 1 / -1;
   }
 }
-@media (max-width: 650px) and (max-height: 530px) {
+@media (max-width: 710px) and (max-height: 530px) {
   #modes button i {
     display: none;
   }
+}
+@media (max-width: 650px) and (max-height: 530px) {
   .identity {
     display: none;
   }
@@ -1636,7 +1670,24 @@ pre {
     font-size: 12px;
   }
 }
-@media (max-width: 388px) {
+@media (max-width: 480px) and (max-height: 530px) {
+  #modes {
+    top: 52px;
+    left: 50%;
+  }
+}
+@media (min-width: 711px) and (max-width: 920px), (max-width: 435px) {
+  .identity small {
+    display: none;
+  }
+  .identity strong {
+    font-size: 17px;
+  }
+}
+@media (max-width: 435px) {
+  header {
+    gap: 6px;
+  }
   .quick {
     gap: 4px;
   }
@@ -1645,12 +1696,8 @@ pre {
     width: 36px;
     height: 36px;
   }
-  .identity small {
-    display: none;
-  }
-  .identity strong {
-    font-size: 17px;
-  }
+}
+@media (max-width: 388px) {
   #modes button {
     padding: 0 9px;
   }
@@ -1664,7 +1711,7 @@ pre {
     display: none;
   }
 }
-@media (max-width: 342px) {
+@media (max-width: 375px) {
   .brand .crest {
     width: 29px;
     height: 29px;
@@ -1675,6 +1722,17 @@ pre {
   }
   .identity strong {
     font-size: 15px;
+  }
+}
+@media (max-width: 345px) {
+  header {
+    left: 8px;
+    right: 8px;
+  }
+  .quick .round,
+  .quick .search {
+    width: 32px;
+    height: 32px;
   }
   #modes button {
     padding: 0 8px;

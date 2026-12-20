@@ -81,7 +81,7 @@ async function checkShading(page) {
 async function checkViewport(page) {
   const invalid = await page.evaluate(() => {
     const buttons = [
-      ...document.querySelectorAll('header button,.side>button,.side .column button,#station>button,#mini'),
+      ...document.querySelectorAll('header button,#repo,.side>button,.side .column button,#station>button,#mini'),
     ].filter((b) => b.offsetWidth);
     return buttons
       .filter((b, i) => {
