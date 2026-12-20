@@ -6,6 +6,24 @@
 
 双击 **index.html**，用支持 WebGL 2 的浏览器打开。网页已内嵌模型生成程序和场地数据，单独复制这一个文件即可离线漫游。初始视角朝向龙门楼。按 **R** 看完整校区，按 **M** 打开地图，或按 **G** 输入楼名、别名或拼音。
 
+## 南北校门与东区球场
+
+| [南门 · 上中路 400 号](index.html?view=south) | [北门 · 百色路 989 号](index.html?view=north) | [东区球场 · 总务楼西侧](index.html?view=field) |
+| --- | --- | --- |
+| [![南门的波浪形挑檐与两侧竖牌](docs/views/quality-south.jpg)](docs/views/quality-south.jpg) | [![北门的折角顶盖与双行校名墙](docs/views/quality-north.jpg)](docs/views/quality-north.jpg) | [![总务楼前的两片五人制足球场](docs/views/quality-field.jpg)](docs/views/quality-field.jpg) |
+
+按 **G** 搜索「南门」「北门」或「五人制足球场」。按 **1** 可从街侧穿过校门，按 **3** 近看[南门的铁艺圆章](index.html?view=south&mode=fly)或[北门的弧形校名墙](index.html?view=north&mode=fly)。从百色路面向北门，[人行小门](docs/views/quality-north-wall.jpg)位于 989 号门牌与左侧岗亭之间。东区两片五人制足球场沿南北排列，从[场内](index.html?view=field&mode=walk)沿西侧边线走，可绕过隔网前往另一片。
+
+## 高画质漫游
+
+桌面浏览器通常使用高画质。若主要通过触屏操作，或浏览器报告的逻辑核心数不超过 4，或设备内存不超过 4 GB，网页默认使用轻量模式。也可直接打开[高画质](index.html?quality=high)或[轻量模式](index.html?quality=low)，两种模式均可离线运行。
+
+| [九曲桥夕照](index.html?quality=high&view=bridge&mode=walk&style=dusk) | [中轴骑行](index.html?quality=high&view=axis&mode=bike&third=1) |
+| --- | --- |
+| [![夕照下的中兴亭与树影](docs/views/quality-dusk.jpg)](docs/views/quality-dusk.jpg) | [![斑马线上的骑手和车轮投影](docs/views/quality-rider.jpg)](docs/views/quality-rider.jpg) |
+
+从[龙门楼前](index.html?quality=high&view=longmen&mode=walk)看树冠、绿篱和砖路。到[念慈楼](index.html?quality=high&view=nianci&mode=walk)转动视角，观察弧形玻璃上的天空和树影。沿[九曲桥](index.html?quality=high&view=bridge&mode=walk&style=dusk)步行可看夕照下的水面波纹和桥亭倒影。切换到[第三人称骑行](index.html?quality=high&view=axis&mode=bike&third=1)，车轮与骑手的影子随动作变化。
+
 ## 体育馆与十处建筑外观对照
 
 [十一处速览](docs/views/venues-preview.jpg)　·　[分栋对照与漫游入口](docs/venues.md)　·　[体量与屋面](docs/views/venues-massing.jpg)
@@ -87,7 +105,9 @@
 | 显示 | **L** 切换地名，**H** 切换界面，**F** 全屏，**?** 查看帮助 |
 | 校园地图 | **M** 打开，点地标或空地，按 Esc 收起。**G** 搜索，方向键选结果，回车直达 |
 
-浏览器限制鼠标锁定时仍可拖动环顾。触屏可单指旋转，双指缩放和平移。步行或骑行时左侧摇杆控制移动，右侧滑动环顾。骑行时前推加速，后拉刹车。点人像或眼睛图标切换人称。设备未能启动 WebGL 2 时可使用内置平面图。
+**触屏鸟瞰**时，单指拖动旋转，双指同向拖动平移，双指捏合或张开缩放。点右侧[「平移」按钮](docs/views/touch-pan.jpg)后，单指即可平移，再点一次恢复旋转。手指从地名标签上开始拖动也可平移，轻点标签可直达。
+
+步行或骑行时左侧摇杆控制移动，右侧滑动环顾。骑行时前推加速，后拉刹车。点人像或眼睛图标切换人称。浏览器限制鼠标锁定时仍可拖动环顾。设备未能启动 WebGL 2 时可使用内置平面图。
 
 ## 视角
 

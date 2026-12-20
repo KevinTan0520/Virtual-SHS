@@ -4,6 +4,7 @@ import { whole, axis, places, searchPlaces, byMesh } from './places.js';
 import { aim } from './navigation.js';
 import { icon, placeIcon } from './icons.js';
 import { umbrellaPoints } from './lawson.js';
+import { eastField, mapFutsal } from './futsal.js';
 import { pavilionFloor, slab } from './lake-bridge.js';
 import {
   podium,
@@ -89,6 +90,7 @@ export function baseMap(ctx, trees, mini = false) {
         1.1,
       );
     }
+    if (id === eastField.id) mapFutsal((points) => line(points, '#f9f5e3', mini ? 1.1 : 0.66));
   }
   ctx.beginPath();
   ctx.roundRect(-409, -67, 92, 168, 46);
@@ -319,6 +321,11 @@ export function directory(nav, model, { visit, choose, interrupt }) {
           : [[0, -39]];
       case 'gym':
         return scale < 0.78 ? [[0, -10]] : regular;
+      case 'field':
+        // Keep both centre circles clear when the map is enlarged.
+        return [[-side - 12 * scale, 0], [0, -35 * scale - height / 2], ...regular];
+      case 'services':
+        return scale < 2 ? [[side, -12], [side, 12], ...regular] : regular;
       case 'sports-link':
         return [...regular, [0, -18.5], [0, -(height + 2)], [17, -22], [side, -13]];
       case 'tennis':
@@ -602,7 +609,7 @@ export function directory(nav, model, { visit, choose, interrupt }) {
     const obj =
       inside(x, z, slab) || inside(x, z, pavilionFloor)
         ? 'lake-bridge'
-        : [...campus.buildings, ...campus.lakes].find((f) => within(x, z, f))?.id;
+        : [...campus.buildings, ...campus.lakes, ...campus.grounds].find((f) => within(x, z, f))?.id;
     const place = byMesh.get(String(obj));
     if (place) {
       go(place);

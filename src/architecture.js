@@ -63,6 +63,21 @@ export function inscription(
   });
 }
 
+// Bend a single line around a round plaque. A negative radius reads along
+// the lower edge, still left to right. The centre of the circle is (x, y).
+export function arcInscription(g, text, x, y, z, radius, size, color) {
+  for (const [pts, indices] of glyph(text)) {
+    const k = g.mat.length;
+    for (const [u, v] of pts) {
+      const angle = (u * size) / (400 * radius),
+        r = radius - (v * size) / 400;
+      g.vertex([x + r * Math.sin(angle), y + r * Math.cos(angle), z], [0, 0, 1], color);
+    }
+    for (let j = 0; j < indices.length; j += 3)
+      g.idx.push(k + indices[j], k + indices[j + 2], k + indices[j + 1]);
+  }
+}
+
 export function windowBay(g, x, y, z, w, h, opt = {}) {
   const {
     glass: gl = C.pane,

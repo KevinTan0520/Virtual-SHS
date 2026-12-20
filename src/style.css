@@ -110,6 +110,7 @@ a {
 }
 #scene {
   overflow: hidden;
+  touch-action: none;
 }
 #view {
   display: block;
@@ -346,6 +347,22 @@ header > * {
 }
 .column button[aria-expanded='true'] {
   background: #e0ebe2;
+}
+#pan {
+  flex-direction: column;
+  gap: 1px;
+  height: 45px;
+  font-size: 11px;
+  line-height: 1.1;
+}
+#pan i,
+#pan svg {
+  width: 17px;
+  height: 17px;
+}
+#pan[aria-pressed='true'] {
+  background: var(--pine);
+  color: var(--paper);
 }
 #settings {
   position: absolute;
@@ -1530,6 +1547,9 @@ pre {
   .column button {
     height: 32px;
     width: 33px;
+  }
+  #pan {
+    height: 36px;
   }
   #compass {
     width: 38px;

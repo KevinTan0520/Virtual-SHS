@@ -308,6 +308,10 @@ async function checkControls(p) {
     ['影视媒体中心', '影视媒体中心'],
     ['音乐戏剧中心', '音乐戏剧中心'],
     ['游泳馆与乒乓馆', '室内游泳馆'],
+    ['上中路400号', '南门'],
+    ['百色路989号', '北门'],
+    ['五人制足球场', '东区球场'],
+    ['排球场', '排球场'],
   ]) {
     await press('g');
     await p.fill('#query', term);
@@ -320,6 +324,12 @@ async function checkControls(p) {
 
 async function featureImages() {
   for (const [name, params, drag, scroll] of [
+    ['quality-dusk', 'quality=high&view=bridge&mode=walk&style=dusk'],
+    ['quality-rider', 'quality=high&view=axis&mode=bike&third=1'],
+    ['quality-south', 'quality=high&view=south'],
+    ['quality-north', 'quality=high&view=north'],
+    ['quality-north-wall', 'quality=high&view=north&mode=fly'],
+    ['quality-field', 'quality=high&view=field'],
     ['student', 'view=longmen&mode=walk&third=1', [603, 60], -96],
     ['rider', 'view=longmen&mode=bike&third=1', [-528, -13], -116],
     ['handlebars', 'view=axis&mode=bike&third=0'],
@@ -339,7 +349,7 @@ async function featureImages() {
     ['west-end', 'view=sports-link&mode=fly'],
     ['west-link', 'view=sports-link&mode=walk'],
   ]) {
-    const p = await open(1440, 900, false, '?ui=0&' + params);
+    const p = await open(name.startsWith('quality-') ? 1600 : 1440, 900, false, '?ui=0&' + params);
     if (drag) {
       await p.mouse.move(720 - drag[0] / 2, 450);
       await p.mouse.down();
@@ -349,6 +359,103 @@ async function featureImages() {
     }
     await shot(p, name);
     await p.close();
+  }
+  const north = await open(393, 852, true, '?view=north');
+  await north.tap('#pan');
+  await shot(north, 'touch-pan');
+  await north.close();
+}
+
+// Send two touch contacts to Chromium, including one on the label
+// layer. A mouse drag in a touch viewport cannot exercise this interaction.
+async function checkTouchOrbit(page) {
+  const session = await page.context().newCDPSession(page);
+  const send = (type, points) =>
+    session.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: points.map(([x, y], id) => ({ x, y, id })),
+    });
+  const drag = async (start, delta, end = 'touchEnd') => {
+    await send('touchStart', start);
+    for (let j = 1; j <= 4; j++)
+      await send(
+        'touchMove',
+        start.map(([x, y], i) => [x + (delta[i][0] * j) / 4, y + (delta[i][1] * j) / 4]),
+      );
+    await send(end, []);
+    await render(page);
+  };
+  const heading = () => page.locator('#compass svg').evaluate((el) => el.style.transform);
+  const marker = page.locator('.pin[data-place="longmen"]');
+  const point = async () => {
+    const b = await marker.boundingBox();
+    assert.ok(b, 'Longmen marker visible');
+    return [Math.round(b.x + b.width / 2), Math.round(b.y + b.height / 2)];
+  };
+  const reset = async () => {
+    await page.keyboard.press('r');
+    await render(page);
+  };
+  try {
+    await reset();
+    const [x, y] = await point(),
+      north = await heading();
+    const moved = async () => {
+      const [u, v] = await point();
+      assert.ok(Math.abs(u - x - 36) < 6 && Math.abs(v - y - 36) < 7, 'pan follows both axes');
+      assert.equal(await heading(), north, 'parallel drag must not rotate');
+    };
+    for (const points of [
+      [
+        [94, 343],
+        [217, 343],
+      ],
+      [
+        [x, y],
+        [x, y + 110],
+      ],
+      [
+        [x, y + 110],
+        [x, y],
+      ],
+    ]) {
+      await drag(points, [
+        [36, 36],
+        [36, 36],
+      ]);
+      await moved();
+      await reset();
+    }
+    await page.tap('#pan');
+    assert.equal(await page.getAttribute('#pan', 'aria-pressed'), 'true');
+    await drag([[x, y]], [[36, 36]]);
+    await moved();
+    await page.tap('#pan');
+    assert.equal(await page.getAttribute('#pan', 'aria-pressed'), 'false');
+    await drag([[88, 350]], [[36, 0]], 'touchCancel');
+    assert.notEqual(await heading(), north, 'single-finger rotation restored');
+    await reset();
+    await drag(
+      [
+        [120, 350],
+        [270, 350],
+      ],
+      [
+        [-36, 0],
+        [36, 0],
+      ],
+    );
+    assert.equal(await heading(), north);
+    const [u, v] = await point();
+    assert.ok(Math.hypot(u - 196, v - 426) > Math.hypot(x - 196, y - 426) * 1.25, 'pinch zoom');
+    await reset();
+    await marker.tap();
+    await render(page);
+    assert.equal(await page.textContent('#current'), '龙门楼', 'stationary touch still visits a pin');
+    await reset();
+    console.log('Bird’s-eye two-finger pan, label drag, pan toggle, rotation and pinch passed');
+  } finally {
+    await session.detach();
   }
 }
 
@@ -426,6 +533,7 @@ try {
   await desktop.close();
   const phone = await open(393, 852, true);
   await run(phone, true);
+  await checkTouchOrbit(phone);
   for (const [width, height] of [
     [360, 800],
     [320, 625],

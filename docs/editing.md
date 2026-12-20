@@ -10,6 +10,15 @@
 - 网页和 GLB 采用 Y 向上，X 向图右，Z 向图下。Blender 工程采用 Z 向上。网页点 `[x, y, z]` 在 Blender 中为 `[x, -z, y]`。
 - 地图数组 `p` 只存平面坐标 `[x, z]`，`holes` 为内院轮廓。模型中各层的零点相同。[建筑校核表](buildings.md)可按名称查找底图编号及位置。
 
+## 网页渲染
+
+仅调整实时画面时运行 `npm run web` 即可更新根目录的 `index.html`。用 `npm test` 校验几何、分级和采样配置，`npm run preview` 检查桌面与触屏漫游。高画质可用 `?quality=high` 指定，轻量模式用 `?quality=low`。
+
+- [渲染器](../src/renderer.js)按画布尺寸和设备像素比确定分辨率。高画质最多约 410 万像素，支持 2560 × 1440。[后处理](../src/ambient.js)优先选用支持 4 倍多重采样的半浮点颜色缓冲，硬件不支持时改用 8 位 sRGB。环境遮蔽和高光压缩在末端合成。
+- [植被](../src/vegetation.js)按树木包围球的投影直径分级。树冠在 36、68、250 像素附近切换细节，进退阈值相差约 20%。[远树](../src/low-detail.js)保留各树种的外形。全校阴影仍使用原始实体，[人物与自行车](../src/actor-shadow.js)单独投影。修改超过 36 米的建筑时需检查[日光与夕照的投影边界](../src/campus-detail.js)。
+- [玻璃和金属](../src/environment.js)按附近楼顶与树冠高度估计反射。隐藏植被时同步切换树影。[湖面](../src/lake-renderer.js)使用平面倒影，按岸顶、视锥和投影面积估计可见范围，并限制反射绘制区域。倒影不需要逐帧读取 GPU 像素。
+- [跑道](../src/sports.js)弯道与直道共用尺寸。高画质以像素覆盖率计算分道线，轻量模式和导出模型保留实体线条。
+
 ## 修改单栋建筑
 
 **只制作效果图**时直接在 Blender 中编辑即可。建议先另存副本。展开「03 建筑与校门」，在大纲按名称找到楼体。模型以 `Campus` 顶点色着色。展开「08 观察视角」，选择任一相机后按 Ctrl + 小键盘 0 设为当前相机。植被对象共享网格，单独改动一株前可先将它的网格转为单用户数据。
@@ -88,10 +97,11 @@ blender --background --disable-autoexec model/Virtual-SHS.blend --python-exit-co
 | [src/natatorium.js](../src/natatorium.js)、[src/primary.js](../src/primary.js) | 泳馆圆角楼梯塔、临湖侧窗带，小学楼高低墙顶、楼梯间和侧墙竖条。棕榈和门前绿篱由植被图层控制 |
 | [src/dining.js](../src/dining.js)、[src/lawson.js](../src/lawson.js) | 本部食堂梯段、平台和一层门厅，校内罗森灯箱、打开的玻璃移门和伞桌。桌椅与地图标记共用坐标 |
 | [src/buildings.js](../src/buildings.js) | 楼体编号与生成函数、附属建筑、实体和坡道的通行范围 |
-| [src/sports.js](../src/sports.js)、[src/gates.js](../src/gates.js) | 场地和入口造型 |
+| [src/gates.js](../src/gates.js)、[南门](../src/south-gate.js)、[北门](../src/north-gate.js) | 两座主门采用临街局部坐标，正 Z 轴指向校外。[门扇](../src/gate-iron.js)的铰链位置与打开角度同时决定碰撞范围。[门柱、格栅和花坛](../src/gate-detail.js)为两门共用构件 |
+| [src/sports.js](../src/sports.js)、[五人制足球场](../src/futsal.js) | `eastField` 记录东区球场的轴线、两处中点和单场尺寸。三维模型、[网页地图](../src/map.js)和[矢量总图](../tools/site-plan.mjs)共用场线。围网西侧开口与隔网端部之间要保留通道 |
 | [src/plants.js](../src/plants.js)、[src/site-details.js](../src/site-details.js) | 树列、灌木、湖岸木栏、路灯和喷泉 |
 | [src/places.js](../src/places.js) | 名称、搜索别名、定位点、观察位置和步行落脚点 |
-| [src/navigation.js](../src/navigation.js)、[src/controls.js](../src/controls.js) | 地面与台阶、镜头切换、防穿墙、全屏锁定与本地偏好 |
+| [src/navigation.js](../src/navigation.js)、[src/controls.js](../src/controls.js) | 地面与台阶、镜头切换、防穿墙、全屏锁定与本地偏好。鸟瞰平移在低俯角下逐渐转到相机平面。[手势处理](../src/app.js)按帧读取双指中点与间距。运行 `npm run preview` 检查从地标起手的平移、单指切换、旋转和捏合 |
 | [src/movement.js](../src/movement.js) | 步行动量、转向、阻力、制动、车轮及脚踏相位 |
 | [src/character.js](../src/character.js)、[tools/actors.mjs](../tools/actors.mjs) | 角色与自行车的程序几何、四肢逆向运动学和导出动画 |
 
@@ -112,6 +122,8 @@ python -X utf8 tools/extract.py xuhui.osm candidate.json
 在文件地址或网页地址后加查询参数即可直达。
 
 - `?view=campus` 打开全校视角。
+- `?view=south` 和 `?view=north` 分别从上中路和百色路看校门。加上 `&mode=fly` 可近看门扇圆章或北门校名墙与人行入口。调整北门弧度时，[北门](../src/north-gate.js)的半径同时控制压顶、字面朝向、花坛和通行边界。改动岗亭后须检查小门前后至附楼之间的净宽。
+- `?view=field` 俯看总务楼和两片五人制足球场。`?view=field&mode=walk` 从南场西侧出发。运行 `node --test tools/gates.test.mjs` 可检查两处校门的净空、机位、球门尺寸、划线和场间通行。
 - `?view=longmen&mode=walk` 从龙门楼正前方开始步行。
 - `?view=west&style=clay&trees=0&labels=0` 查看西楼去植被白模。
 - `?view=west-deck&mode=walk` 从架空平台上方出发。将地点换为 `west`、`track` 或 `courts` 可分别查看临跑道立面、南弯道和篮球场。

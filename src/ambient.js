@@ -76,33 +76,55 @@ void main(){
       n+=weight;
     }
   }
-  float occlusion=mix(1.,sum/max(.001,n),amount);
   vec3 rgb=texture2D(frame,coords).rgb;
-  rgb*=mix(vec3(occlusion),vec3(occlusion*occlusion),.11);
-  // Gently deepen midtones without crushing shadows or clipping white stucco.
-  rgb=pow(max(rgb,vec3(0.)),vec3(1.045,1.038,1.035));
+  // Keep specular highlights and distant haze out of the contact shadow.
+  float direct=smoothstep(.34,1.05,max(rgb.r,max(rgb.g,rgb.b)));
+  float weight=amount*(1.-.48*direct)*(1.-.55*smoothstep(160.,950.,-z));
+  rgb*=mix(1.,sum/max(.001,n),weight);
+  rgb=pow(max(rgb,vec3(0.)),vec3(1.028,1.023,1.021));
   float grey=dot(rgb,vec3(.2126,.7152,.0722));
-  rgb=mix(vec3(grey),rgb,1.049);
+  rgb=max(vec3(0.),mix(vec3(grey),rgb,1.026));
+  // Compress only the top of the linear range, keeping hue and midtones.
+  float peak=max(rgb.r,max(rgb.g,rgb.b));
+  if(peak>.74){
+    float mapped=1.-.26*.26/(peak-.48);
+    rgb*=mapped/peak;
+    rgb=mix(rgb,vec3(mapped),.18*smoothstep(1.,3.,peak));
+  }
   gl_FragColor=vec4(rgb,1.);
   #include <colorspace_fragment>
+  float dither=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
+  gl_FragColor.rgb+=(dither-.5)/255.;
 }`;
+
+// Check the exact multisampled color format, not just the maximum sample count.
+// Some WebGL 2 devices support single-sample half float targets only.
+export function frameFormat(gl) {
+  const supported = (format) => gl.getInternalformatParameter(gl.RENDERBUFFER, format, gl.SAMPLES);
+  const depth = supported(gl.DEPTH_COMPONENT24);
+  const msaa = (format) => supported(format)?.find((n) => n <= 4 && depth?.includes(n)) ?? 0;
+  if (gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float')) {
+    const samples = msaa(gl.RGBA16F);
+    if (samples === 4) return { samples, type: THREE.HalfFloatType, colorSpace: THREE.LinearSRGBColorSpace };
+  }
+  return { samples: msaa(gl.SRGB8_ALPHA8), type: THREE.UnsignedByteType, colorSpace: THREE.SRGBColorSpace };
+}
 
 export function contactPass(renderer) {
   const depth = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType);
   depth.minFilter = depth.magFilter = THREE.NearestFilter;
   const frame = new THREE.WebGLRenderTarget(1, 1, {
-    samples: 4,
+    ...frameFormat(renderer.getContext()),
     depthTexture: depth,
-    colorSpace: THREE.SRGBColorSpace,
   });
-  const ambient = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
+  const ambient = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, format: THREE.RedFormat });
   const uniforms = {
     invSize: { value: new THREE.Vector2() },
     unproject: { value: new THREE.Matrix4() },
     zmap: { value: depth },
     frame: { value: frame.texture },
     aoMap: { value: ambient.texture },
-    amount: { value: 1.0 },
+    amount: { value: 0.94 },
   };
   const q = new THREE.Scene(),
     cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);

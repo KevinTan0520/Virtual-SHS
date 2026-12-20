@@ -198,7 +198,9 @@ export function plants(model) {
     rect(76, -209, 126, -138),
     rect(-92, 34, -68, 86),
   ];
-  const planting = new Set(model.obstacles.map((o) => o.footprint || o));
+  // A null footprint belongs to an already reserved pitch. Its nets and
+  // posts affect movement without changing random planting across campus.
+  const planting = new Set(model.obstacles.filter((o) => o.footprint !== null).map((o) => o.footprint || o));
   const obstacles = Array.from(planting, (o) => ({ ...o, ...bounds(o.p) }));
   // Exclude the paved light well, ramps and exterior stairs after sampling.
   // Rejection here must not reseed unrelated avenues or their understory.

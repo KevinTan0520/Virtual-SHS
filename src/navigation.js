@@ -390,7 +390,7 @@ export class Navigation {
     if (this.mode === 'orbit') orbitPose(next, focus, next.radius);
     this.flyTo(next, 0.42);
   }
-  pan(dx, dy, height) {
+  pan(dx, dy, height, keepHeight = false) {
     this.takeControl();
     if (this.mode !== 'orbit') {
       this.rotate(dx, dy);
@@ -400,11 +400,22 @@ export class Navigation {
       scale = (2 * p.radius * Math.tan((p.fov * Math.PI) / 360)) / height;
     const c = Math.cos(p.yaw),
       s = Math.sin(p.yaw);
-    const v = (dy * scale) / Math.max(0.28, -Math.sin(p.pitch));
     const [x, y, z] = aim(p);
+    // Ground-plane dragging degenerates at the horizon and reverses when
+    // looking up. Blend towards the camera's up vector for facade views.
+    // Keyboard travel stays horizontal, even at the gates.
+    const down = -Math.sin(p.pitch);
+    const screen = keepHeight ? 0 : clamp((0.36 - down) / 0.26, 0, 1);
+    const v = dy * scale * mix(1 / Math.max(keepHeight ? 0.28 : 0.1, down), down, screen);
+    const lift = dy * scale * screen * Math.cos(p.pitch);
+    // Include both gate forecourts, so a drag doesn't snap back inside the wall.
     orbitPose(
       p,
-      [clamp(x - dx * scale * c + v * s, -490, 167), y, clamp(z - dx * scale * s - v * c, -312, 127)],
+      [
+        clamp(x - dx * scale * c + v * s, -490, 167),
+        lift ? clamp(y + lift, 0, 36) : y,
+        clamp(z - dx * scale * s - v * c, -323, 135),
+      ],
       p.radius,
     );
   }
@@ -460,7 +471,7 @@ export class Navigation {
     const norm = Math.max(1, Math.hypot(u, v));
     if (vx || vy) this.rotate(vx * dt * 263, -vy * dt * 240);
     if (this.mode === 'orbit') {
-      if (u || v) this.pan((-u / norm) * dt * 360, (v / norm) * dt * 266, 800);
+      if (u || v) this.pan((-u / norm) * dt * 360, (v / norm) * dt * 266, 800, true);
     } else if (onFoot(this.mode)) {
       const n = Math.ceil(dt * 90);
       for (let i = 0; i < n; i++) {

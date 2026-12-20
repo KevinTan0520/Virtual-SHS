@@ -11,7 +11,7 @@
 </head>
 <body>
   <main id="scene" aria-label="上海中学三维校园">
-    <canvas id="view" aria-label="三维视图。拖动旋转，滚轮缩放，按 M 查看地图。" tabindex="0"></canvas>
+    <canvas id="view" aria-label="三维视图。鸟瞰时拖动旋转，右键或双指拖动平移，滚轮或双指捏合缩放。按 M 查看地图。" tabindex="0"></canvas>
     <div id="pins" class="hud" aria-label="地标"></div>
     <div class="vignette" aria-hidden="true"></div>
   </main>
@@ -53,6 +53,7 @@
       <button id="minus" aria-label="缩小" title="缩小"><i data-icon="minus"></i></button>
     </div>
     <div class="glass column">
+      <button id="pan" hidden title="单指平移" aria-label="单指平移" aria-pressed="false"><i data-icon="pan"></i><span>平移</span></button>
       <button id="perspective" hidden title="切换人称 · V" aria-label="切换人称"><i data-icon="person"></i></button>
       <button id="reset" aria-label="全校总览" title="全校总览 · R"><i data-icon="fit"></i></button>
       <button id="layers" aria-label="图层与光照" title="图层与光照" aria-expanded="false"><i data-icon="layers"></i></button>
@@ -143,7 +144,7 @@
     <div class="dir-title"><h2 id="help-title">漫游指南</h2><button class="round close-modal" aria-label="关闭"><i data-icon="close"></i></button></div>
     <div class="instructions-body">
       <div class="hints">
-        <div><i data-icon="orbit"></i><b>鸟瞰</b><p>拖动旋转，右键拖动平移，滚轮缩放。触屏可用双指缩放和平移。点击楼体或地名切换视角。</p></div>
+        <div><i data-icon="orbit"></i><b>鸟瞰</b><p>拖动旋转，右键拖动平移，滚轮缩放。触屏用双指同向拖动平移，捏合或张开缩放。点右侧「平移」可用单指平移，再点一次恢复单指旋转。点击楼体或地名切换视角。</p></div>
         <div><i data-icon="walk"></i><b>步行</b><p>WASD 移动，Shift 跑步。窗口中拖动环顾，按 F 全屏后直接移动鼠标转头，Tab 或 Esc 释放鼠标。按 V 切换人称，第三人称静止时可环绕角色。</p></div>
         <div><i data-icon="bike"></i><b>骑行</b><p>W 踩踏，松开滑行，A / D 转车把，S 减速，空格急刹，Shift 加速。鼠标环顾，行进时视角会自动回正。触屏左侧摇杆前推加速、后拉刹车，右侧滑动环顾。</p></div>
         <div><i data-icon="fly"></i><b>飞行</b><p>WASD 水平移动，E 或空格上升，Q 下降。点击右侧罗盘转向正北。</p></div>

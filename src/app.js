@@ -31,6 +31,8 @@ let hover = null,
   lastFrame = 0,
   uiHidden = false;
 const touch = matchMedia('(pointer:coarse)').matches;
+const hasTouch = touch || navigator.maxTouchPoints > 0;
+let panByTouch = false;
 const lite =
   query.get('quality') === 'low' ||
   (query.get('quality') !== 'high' &&
@@ -77,7 +79,10 @@ function announce(s) {
 }
 function hint() {
   const el = $('#tip');
-  el.innerHTML = touch ? '单指旋转　<span>·</span>　双指缩放与平移' : labels[nav.mode];
+  el.innerHTML =
+    touch && nav.mode === 'orbit'
+      ? (panByTouch ? '单指平移' : '单指旋转') + '　<span>·</span>　双指拖动平移　<span>·</span>　捏合缩放'
+      : labels[nav.mode];
   el.classList.remove('fade');
   clearTimeout(tipTimer);
   tipTimer = setTimeout(() => el.classList.add('fade'), 5300);
@@ -130,6 +135,7 @@ function updateMode() {
   input.modeChanged(changed);
   all('#modes button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === nav.mode)));
   $('#touch').hidden = nav.mode === 'orbit';
+  $('#pan').hidden = !hasTouch || nav.mode !== 'orbit';
   all('#picks button').forEach((b) =>
     b.setAttribute('aria-pressed', String(b.dataset.pick === nav.place?.id)),
   );
@@ -244,6 +250,27 @@ function buildControls() {
     interrupt();
     nav.zoom(1 / 0.825);
   };
+  const panButton = $('#pan');
+  panButton.onclick = () => {
+    interrupt();
+    panByTouch = !panByTouch;
+    panButton.setAttribute('aria-pressed', String(panByTouch));
+    announce(panByTouch ? '单指拖动平移' : '单指拖动旋转');
+    hint();
+  };
+  // Touch browsers can suppress the compatibility click just after a drag.
+  // Activate once on release inside the button, retaining keyboard clicks.
+  panButton.addEventListener(
+    'touchend',
+    (e) => {
+      if (!e.cancelable) return;
+      e.preventDefault();
+      if (e.touches.length || e.changedTouches.length !== 1) return;
+      const { clientX, clientY } = e.changedTouches[0];
+      if (panButton.contains(document.elementFromPoint(clientX, clientY))) panButton.click();
+    },
+    { passive: false },
+  );
   for (const [button, box] of [
     ['layers', 'settings'],
     ['where', 'picks'],
@@ -307,7 +334,10 @@ function buildControls() {
     el.innerHTML = icon(placeIcon(d.kind)) + '<span>' + d.name + '</span>';
     el.hidden = true;
     el.title = d.note;
-    el.onclick = () => visit(d);
+    el.onclick = (e) => {
+      // Touch taps in orbit are resolved on pointerup alongside camera gestures.
+      if (e.pointerType !== 'touch' || nav.mode !== 'orbit') visit(d);
+    };
     $('#pins').appendChild(el);
     pins.push({ el, d, rank: priority.indexOf(d.id) < 0 ? 50 : priority.indexOf(d.id) });
   }
@@ -402,19 +432,43 @@ function pickBuilding(x, y) {
 }
 const active = new Map();
 let drag = null,
+  pair = null,
   hoverTime = 0;
+function touchPair() {
+  const [[x, y], [u, v]] = active.values();
+  return { x: (x + u) / 2, y: (y + v) / 2, span: Math.hypot(x - u, y - v) };
+}
+// The browser dispatches a separate move per finger. Sample them together
+// so a parallel drag doesn't briefly zoom when the first event arrives.
+function applyPair() {
+  if (!pair || !pair.pending) return;
+  const next = touchPair();
+  const dx = next.x - pair.x,
+    dy = next.y - pair.y;
+  if (pair.span > 4 && next.span > 4) {
+    if (Math.abs(next.span - pair.span) >= 1) nav.zoom(pair.span / next.span);
+    else next.span = pair.span;
+  }
+  if (nav.mode === 'orbit' && (dx || dy)) nav.pan(dx, dy, canvas.clientHeight);
+  pair = next;
+}
 function clearDrag() {
   for (const id of active.keys()) if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
   active.clear();
   drag = null;
+  pair = null;
   canvas.classList.remove('pressing');
   $('#stick span').style.transform = '';
 }
 const input = controls(canvas, nav, { touch, announce, interrupt, switchMode, clearDrag });
 function gestures() {
   canvas.oncontextmenu = (e) => e.preventDefault();
-  canvas.addEventListener('pointerdown', (e) => {
+  // Pins sit above the canvas. A touch starting on a pin still belongs to
+  // the scene, and is only a visit if it ends as a single stationary tap.
+  $('#scene').addEventListener('pointerdown', (e) => {
     if (!view || input.locked()) return;
+    const pin = e.target.closest('.pin');
+    if (e.target !== canvas && !(pin && e.pointerType === 'touch' && nav.mode === 'orbit')) return;
     e.preventDefault();
     if (e.pointerType === 'mouse' && input.captureClick()) return input.lock();
     stopTour();
@@ -423,11 +477,19 @@ function gestures() {
     canvas.focus({ preventScroll: true });
     hover = null;
     canvas.setPointerCapture(e.pointerId);
+    applyPair();
     active.set(e.pointerId, [e.clientX, e.clientY]);
+    pair = active.size === 2 ? touchPair() : null;
     drag = {
       x: e.clientX,
       y: e.clientY,
-      pan: e.button === 2 || e.button === 1 || e.shiftKey,
+      pin: pin?.dataset.place,
+      pan:
+        e.button === 2 ||
+        e.button === 1 ||
+        e.shiftKey ||
+        (e.pointerType === 'touch' && nav.mode === 'orbit' && panByTouch),
+      multi: active.size > 1,
       moved: active.size > 1,
     };
     canvas.classList.add('pressing');
@@ -450,22 +512,20 @@ function gestures() {
       x = e.clientX,
       y = e.clientY;
     if (Math.hypot(x - drag.x, y - drag.y) > 3) drag.moved = true;
-    if (active.size > 1) {
-      const other = [...active].find(([id]) => id !== e.pointerId)[1];
-      const old = Math.hypot(other[0] - u, other[1] - v),
-        now = Math.hypot(other[0] - x, other[1] - y);
-      if (old > 4 && now > 4) nav.zoom(old / now);
-      if (nav.mode === 'orbit') nav.pan((x - u) / 2, (y - v) / 2, innerHeight);
-    } else if (drag.moved) {
+    active.set(e.pointerId, [x, y]);
+    if (pair) pair.pending = true;
+    else if (drag.moved && !drag.multi) {
       if (drag.pan) nav.pan(x - u, y - v, innerHeight);
       else nav.rotate(x - u, y - v);
     }
-    active.set(e.pointerId, [x, y]);
   });
   const end = (e) => {
+    if (!active.has(e.pointerId)) return;
+    applyPair();
     active.delete(e.pointerId);
+    pair = active.size === 2 ? touchPair() : null;
     if (drag && !drag.moved && e.type === 'pointerup' && e.button === 0) {
-      const d = pickBuilding(e.clientX, e.clientY);
+      const d = drag.pin ? placeById.get(drag.pin) : pickBuilding(e.clientX, e.clientY);
       if (d) visit(d);
     }
     if (!active.size) {
@@ -611,6 +671,7 @@ function layout() {
   nav.dirty = true;
 }
 function frame(t) {
+  applyPair();
   const dt = Math.min((t - lastTime) / 1000, 0.083);
   lastTime = t;
   if (tour) {
@@ -626,9 +687,7 @@ function frame(t) {
     }
   }
   const changed = nav.tick(dt);
-  const p = nav.pose;
-  const nearWater = Math.min(Math.hypot(p.x + 46, p.z - 57, p.y), Math.hypot(p.x + 200, p.z + 62, p.y)) < 125;
-  if (changed || (!modal() && !reduced && nearWater && t - lastFrame > (lite ? 115 : 55))) {
+  if (changed || (!modal() && !reduced && view.needsWaterAnimation() && t - lastFrame > (lite ? 115 : 55))) {
     nav.updateCamera(camera, view.cameraLimit);
     view.render(camera, t / 1000, changed, nav);
     lastFrame = t;

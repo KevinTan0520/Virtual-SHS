@@ -176,6 +176,13 @@ test('Venue lettering retains interior counters after triangulation', () => {
     'Art Center',
     'MUSIC AND DRAMA CENTER',
     'History Exhibition',
+    'SHANG HAI ZHONG XUE',
+    '1865',
+    '400',
+    '989',
+    '學',
+    '國',
+    '際',
     '传',
     '乐',
     '陈',
@@ -273,7 +280,10 @@ test('Portable GLB positions and topology match each revised web mesh', () => {
   const n = bytes.readUInt32LE(12);
   const doc = JSON.parse(bytes.subarray(20, 20 + n));
   assert.equal(doc.extras.views.length, 42);
-  for (const [key, { part }] of Object.entries(models)) {
+  const parts = Object.values(models).map(({ part }) => part);
+  for (const id of ['south', 'north', 'eastpitch']) parts.push(world.parts.find((p) => p.id === id));
+  for (const part of parts) {
+    const key = part.id;
     const node = doc.nodes.find((n) => n.extras?.id === part.id && n.mesh !== undefined);
     assert.equal(node?.name, part.name);
     const prims = doc.meshes[node.mesh].primitives;

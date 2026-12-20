@@ -29,7 +29,10 @@
 | 工程楼 | [草坪侧门头与长墙](https://kfr.shs.cn/xyhj/cgss.htm)、[立面和外机](https://www.shs.cn/szfc.htm)、[2025 年深窗框画面](https://www.bilibili.com/video/BV1fDUTB3EQZ/?t=155)、[端墙和屋顶航拍](https://www.vjshi.com/watch/20838250.html) | 草坪侧两处窄窗落在半层高度，门头两边是细长侧窗。按较新影像采用深色窗框、灰色壁柱和多道横檐。东墙、端部收边、外机数量及位置为估算 |
 | 念慈楼 | [校方图书馆全景](https://kfr.shs.cn/xyhj/cgss.htm)、[角塔与门厅](https://www.bilibili.com/video/BV1KF411K7gn/?t=67)、[航拍](https://www.vjshi.com/watch/20840752.html)、[湖侧矮门](https://www.bilibili.com/video/BV1fDUTB3EQZ/?t=75)、[EtherealBlade 拍摄的双语题字，CC BY 3.0](https://commons.wikimedia.org/wiki/File:SHSID_Library_and_Media_Center.jpg) | 玻璃角塔按五列九排分格，楼层横带止于塔侧。阅览室用连续转角窗和外凸立柱，南侧门厅内退。弧形半径、屋面交接和临湖长墙含估算 |
 | 逸夫楼 | [校园风光](https://www.shs.cn/szfc.htm)、[校方场馆设施](https://kfr.shs.cn/xyhj/cgss.htm)、[逸夫楼底图](https://www.openstreetmap.org/relation/16439316) | 逸夫楼按开放日照片复原弧形外墙和天文圆顶，底图标注施工，翻修后的立面和顶部构筑物待核 |
-| 校门、附属建筑 | [校庆公告中的南门照片](https://www.shs.cn/info/1571/102371.htm)、[校园位置与交通](https://cn.shsid.org/gywm/xxgk/xywzyjt.htm)、[学校概况](https://eng.shs.cn/School_Overview.htm) | 南门表现波浪形挑檐、石柱与金属格栅。为虚拟通行，门扇设为打开状态。其余校门及小体量建筑比例按底图和可见外观估算 |
+| 上中路 400 号南门 | [校庆公告正面照](https://www.shs.cn/info/1571/102371.htm)、[开放日门扇开启照](https://www.shs.cn/info/1571/30771.htm)、[Dragon 的门扇和圆章近照](https://www.meipian.cn/3j2x7fo2)、[国际部首页短片开头](https://www.shsid.org/) | 从街侧看，左柱为「上海中學國際部」，右柱为「上海市上海中學」。按照片拟合波浪檐、四组横向格栅、石砌窗墙和门扇花纹。两座主门均为开启状态，圆章及牌匾采用矢量字形近似 |
+| 百色路 989 号北门 | 现场补充说明、[Dragon 从百色路拍摄的 2021 年街景](https://www.meipian.cn/3j2x7fo2)、[校方返校报道](https://www.shs.cn/info/1571/24091.htm)、[校名墙近照](https://www.isacteach.com/high-school/shanghai-high-school/) | 按现场说明将校名墙做成曲面。面向校园时，人行小门在校名墙与左侧岗亭之间，右侧接实体墙。墙面向校园一侧凹进，模型取圆弧半径 6.4 米。实际弧度、小门宽度、门房背面和围墙转折均为估算 |
+| 总务楼西侧东区球场 | 现场补充说明、[场地轮廓](https://www.openstreetmap.org/way/368388951)、[念慈楼附近航拍预览](https://www.vjshi.com/watch/20840752.html)、[英足总收录的五人制场地规则](https://www.thefa.com/football-rules-governance/lawsandrules/laws/futsal/law-1---the-pitch) | 两片五人制足球场沿南北排列。单场按现有围网范围估算为 28 × 18 米，球门内宽 3 米、净高 2 米。场线参照五人制规则，围网高度和西侧开口按小径位置估算 |
+| 其余校门与附属建筑 | [校园位置与交通](https://cn.shsid.org/gywm/xxgk/xywzyjt.htm)、[学校概况](https://eng.shs.cn/School_Overview.htm) | 比例按底图和可见外观估算 |
 
 ## 体育馆与十处建筑的影像校核
 

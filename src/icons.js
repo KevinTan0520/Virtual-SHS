@@ -17,6 +17,7 @@ const paths = {
   play: '<path d="m7 4.6 12 7.4-12 7.4Z" fill="currentColor"/>',
   pause: '<path d="M8 5v14M16 5v14" stroke-width="4"/>',
   plus: '<path d="M5 12h14M12 5v14"/>',
+  pan: '<path d="M3 12h18M12 3v18M6 9l-3 3 3 3m12-6 3 3-3 3M9 6l3-3 3 3M9 18l3 3 3-3"/>',
   minus: '<path d="M5 12h14"/>',
   left: '<path d="m14.5 6-6 6 6 6"/>',
   right: '<path d="m9.5 6 6 6-6 6"/>',

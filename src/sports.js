@@ -1,9 +1,11 @@
 import { C, pigment, M, metal } from './materials.js';
 import { TAU, circle, rect, mix, transform } from './geo.js';
 import { railing } from './architecture.js';
+import { futsal } from './futsal.js';
 
 const white = 0xf5efe0,
-  clay = 0x9c3431;
+  clay = pigment(M.RUBBER, 0x9c3431);
+export const track = { x: -363.24, z: 17.02, angle: -0.005, radius: 36.5, half: 42.195, lane: 1.22 };
 const stripe = (g, x, z, w, d, y = 0.161, c = white) =>
   g.flat(c, rect(x - w / 2, z - d / 2, x + w / 2, z + d / 2), y);
 function arc(g, x, z, r, a, b, w = 0.106, y = 0.165, col = white, n = 36) {
@@ -42,30 +44,29 @@ function goal(g, x, z, w = 7.32, h = 2.44) {
   });
 }
 function soccer(g, w, d) {
-  const big = w > 45,
-    r = big ? 9.15 : 3.55,
-    h = d / 2;
-  const n = big ? 12 : 8;
+  const r = 9.15,
+    h = d / 2,
+    n = 12;
   for (let i = 0; i < n; i++)
     stripe(g, 0, -h + (d * (i + 0.5)) / n, w, d / n, 0.143, pigment(M.STRIPE, i % 2 ? 0x658d43 : 0x6a9146));
-  outline(g, 0, 0, w, d, big ? 0.17 : 0.12);
+  outline(g, 0, 0, w, d, 0.17);
   stripe(g, 0, 0, w, 0.126);
   arc(g, 0, 0, r, 0, TAU, 0.144, 0.17, white, 56);
   g.flat(white, circle(0, 0, 0.28, 15), 0.17);
   for (const s of [-1, 1])
     g.frame(0, s * h, s === 1 ? 0 : Math.PI, () => {
-      const bw = big ? 40.32 : 12.8,
-        bd = big ? 16.5 : 6.7,
-        m = big ? 11 : 4.4;
+      const bw = 40.32,
+        bd = 16.5,
+        m = 11;
       stripe(g, 0, -bd, bw, 0.155);
       for (const v of [-1, 1]) {
         stripe(g, (v * bw) / 2, -bd / 2, 0.15, bd);
-        if (big) stripe(g, v * 9.16, -2.75, 0.136, 5.5);
+        stripe(g, v * 9.16, -2.75, 0.136, 5.5);
       }
-      if (big) stripe(g, 0, -5.5, 18.32, 0.136);
+      stripe(g, 0, -5.5, 18.32, 0.136);
       g.flat(white, circle(0, -m, 0.2, 12), 0.168);
       arc(g, 0, -m, r, -Math.PI * 0.79, -Math.PI * 0.21, 0.14);
-      goal(g, 0, 0.06, big ? 7.32 : 4.2, big ? 2.44 : 2.05);
+      goal(g, 0, 0.06);
       for (const v of [-1, 1]) {
         arc(g, (v * w) / 2, 0, 1.02, v > 0 ? Math.PI : -Math.PI / 2, v > 0 ? 1.5 * Math.PI : 0);
         g.post(white, (v * w) / 2, 0.16, 0, 0.042, 1.42, 6);
@@ -84,30 +85,35 @@ function stadium(r, half) {
   return p;
 }
 function running(g) {
-  g.frame(-363.24, 17.02, -0.005, () => {
-    const r = 36.5,
-      half = 42.195,
-      outer = r + 8 * 1.22;
+  g.frame(track.x, track.z, track.angle, () => {
+    const { radius: r, half, lane } = track,
+      outer = r + 8 * lane;
     g.prism(clay, stadium(outer + 0.84, half), 0.04, 0.077);
-    g.strip(0x97403b, stadium(outer + 1.88, half), 0.106, 2.32, true);
+    g.strip(pigment(M.RUBBER, 0x97403b), stadium(outer + 1.88, half), 0.106, 2.32, true);
     stripe(g, -r - 5.07, -3.6, 10.4, 126, 0.12, clay);
     stripe(g, r + 5.07, 3.6, 10.4, 126, 0.12, clay);
     // Alternating track tones and individual staggered lane markings.
     for (let i = 0; i < 8; i++) {
-      const p = stadium(r + (i + 0.5) * 1.22, half);
-      g.strip(i % 2 ? 0xa33130 : 0xa93733, p, 0.124, 1.22, true);
+      const p = stadium(r + (i + 0.5) * lane, half);
+      g.strip(pigment(M.TRACK, i % 2 ? 0xa33130 : 0xa93733), p, 0.124, lane, true);
       if (i > 0) {
-        const rad = r + i * 1.22 + 0.61,
-          a = (TAU * (i * 1.22 - 0.1)) / rad;
+        const rad = r + (i + 0.5) * lane,
+          a = (TAU * (i * lane - 0.1)) / rad;
         for (const s of [-1, 1])
           g.frame(s * Math.cos(a) * rad, s * (half + Math.sin(a) * rad), a, () =>
-            stripe(g, 0, 0, 1.21, 0.105, 0.141, white),
+            stripe(g, 0, 0, lane - 0.01, 0.105, 0.141, white),
           );
       }
     }
     for (let i = 0; i <= 8; i++) {
-      g.strip(white, stadium(r + i * 1.22, half), 0.136, i === 0 || i === 8 ? 0.143 : 0.079, true);
-      for (const s of [-1, 1]) stripe(g, s * (r + i * 1.22), s * (-half - 8.6), 0.072, 17.23, 0.138);
+      g.strip(
+        pigment(M.LANE_LINE, white),
+        stadium(r + i * lane, half),
+        0.136,
+        i === 0 || i === 8 ? 0.143 : 0.079,
+        true,
+      );
+      for (const s of [-1, 1]) stripe(g, s * (r + i * lane), s * (-half - 8.6), 0.072, 17.23, 0.138);
     }
     for (const s of [-1, 1]) {
       stripe(g, s * (r + 4.88), s * half, 9.87, 0.21, 0.14);
@@ -333,12 +339,10 @@ export function sports(model) {
     });
     g.box(0x729479, -464, 0.043, -185.6, 10.87, 0.1, 42.41);
   });
-  model.add('eastpitch', '东区球场', 'sports', (g) => {
-    g.frame(-112.61, -91.21, 0.017, () => {
-      g.box(0x739751, 0, 0.05, 0, 21.96, 0.081, 65.3);
-      soccer(g, 19.65, 60);
-      net(g, rect(-10.85, -32.57, 10.85, 32.57), 3.33);
-    });
+  const firstNet = model.obstacles.length;
+  model.add('eastpitch', '东区球场 · 两片五人制足球场', 'sports', (g) => futsal(g, model));
+  for (const o of model.obstacles.slice(firstNet)) o.footprint = null;
+  model.add('east-straight', '工程楼东侧直跑道', 'sports', (g) => {
     g.box(0xb5614f, 111, 0.07, -89.76, 5.14, 0.05, 84.84);
     for (let i = -2; i <= 2; i++) stripe(g, 111 + 1.21 * i, -89.75, 0.07, 84.68, 0.132);
   });

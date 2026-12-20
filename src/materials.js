@@ -22,6 +22,9 @@ export const M = {
   DECK: 19,
   HEDGE: 20,
   MIRROR_GLASS: 21,
+  TRACK: 22,
+  LANE_LINE: 23,
+  RUBBER: 24,
 };
 export const pigment = (type, color) => type * 0x1000000 + color;
 export const kind = (m) => Math.floor(m / 0x1000000);

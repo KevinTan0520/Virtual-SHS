@@ -16,6 +16,15 @@ assert any(c.name.endswith('· 体育连廊') for c in scene.objects if c.type==
 assert 12 < scene.objects['羽毛球馆'].dimensions.z < 13
 assert not any('长椅' in o.name for o in scene.objects)
 assert 23 < scene.objects['九曲桥与中兴亭'].dimensions.x < 27
+for name, identifier in (('南门', 'south'), ('北门', 'north'), ('东区球场 · 两片五人制足球场', 'eastpitch')):
+    obj = scene.objects[name]
+    assert obj.type == 'MESH' and obj['id'] == identifier, name
+    assert '金属' in {mat.name for mat in obj.data.materials}, name
+    if identifier == 'eastpitch':
+        assert 21 < obj.dimensions.x < 25 and 65 < obj.dimensions.y < 67, name
+    else:
+        assert '窗玻璃' in {mat.name for mat in obj.data.materials}, name
+    print(name, tuple(round(x, 2) for x in obj.dimensions))
 for name in ('西楼玻璃连廊与折梯','西楼架空平台与花池','羽毛球馆','体育连廊','网球中心'):
     obj=scene.objects[name]
     assert len(obj.data.polygons)>1000,name

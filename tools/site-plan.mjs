@@ -5,6 +5,7 @@ import { pavilionFloor, slab } from '../src/lake-bridge.js';
 import { createCampus } from '../src/scene.js';
 import { nameFor } from '../src/buildings.js';
 import { umbrellaPoints } from '../src/lawson.js';
+import { mapFutsal } from '../src/futsal.js';
 import {
   podium,
   lightwells,
@@ -138,6 +139,9 @@ for (const { id, p, kind } of campus.grounds) {
   if (kind === 'tennis' || kind === 'basketball' || kind === 'swimming_pool' || kind === 'soccer')
     shape(p, kind === 'swimming_pool' ? water : kind === 'soccer' ? '#90bb7d' : sport, '#fffef0', 0.64);
 }
+draw('<g id="eastpitch"><title>东区球场 · 两片五人制足球场</title>');
+mapFutsal((p) => route(p.map(([x, z]) => [round(x), round(z)]), '#fffef0', 0.54));
+draw('</g>');
 for (let j = 0; j < 8; j++)
   route(
     [
@@ -241,10 +245,10 @@ for (const [x, z, t] of [
   [94, -87, '工程楼'],
   [-94, -89, '总务楼'],
   [-356, -191, '小学楼'],
-  [-113, -91, '东区球场'],
   [-296, 56, '室外泳池'],
 ])
   label(x, z, t, 6.8, '#274239', -90);
+label(-128.44, -91.21, '五人制足球场 × 2', 5.3, '#28533d', -90);
 for (const [x, z, t] of [
   [-190, -149, '学生宿舍'],
   [-241, -116, '学生宿舍'],

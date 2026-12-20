@@ -24,7 +24,7 @@ export function controls(canvas, nav, { touch, announce, interrupt, switchMode, 
     slider = $('#sensitivity');
   if (touch)
     modal.querySelector('p').textContent =
-      '左侧摇杆控制移动，在画面上滑动环顾。步行或骑行时，点右侧人像或眼睛按钮切换人称。';
+      '鸟瞰时双指拖动平移，也可点右侧「平移」后单指拖动。步行或骑行时，左侧摇杆控制移动，滑动画面环顾，点右侧人像或眼睛按钮切换人称。';
   const show = () => {
     slider.value = Math.round(settings.sensitivity * 100);
     $('#sensitivityValue').value = slider.value + '%';
@@ -142,6 +142,7 @@ export function controls(canvas, nav, { touch, announce, interrupt, switchMode, 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       nav.release();
+      clearDrag();
       unlock();
     }
   });
@@ -186,6 +187,7 @@ export function controls(canvas, nav, { touch, announce, interrupt, switchMode, 
     fullscreen,
     captureClick: () => wantsLock() && !denied && !locked(),
     modeChanged(changed) {
+      if (changed) clearDrag();
       if (changed && onFoot(nav.mode))
         perspective(document.fullscreenElement ? false : perspectives[nav.mode], false);
       if (nav.mode === 'orbit') unlock();

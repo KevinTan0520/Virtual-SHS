@@ -1,13 +1,16 @@
 import * as THREE from 'three';
-import { Reflector } from 'three/addons/objects/Reflector.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { campus, random, bounds } from './geo.js';
-import { WATER_LEVEL } from './terrain.js';
-import { shared, surface, skyVertex, skyFragment, waterShader } from './shaders.js';
+import { campus, random } from './geo.js';
+import { shared, surface, surfaceNormal, skyVertex, skyFragment } from './shaders.js';
+import { createLake } from './lake-renderer.js';
+import { createCampusEnvironment } from './environment.js';
+import { fitSunShadow, trackPaint, trackIndices } from './campus-detail.js';
 import { contactPass } from './ambient.js';
-import { leavesGeometry, leavesTexture } from './canopy.js';
-import { smaller } from './low-detail.js';
+import { hedgeGeometry, leafCore, leavesGeometry, leavesTexture } from './canopy.js';
+import { smaller, distantVegetation } from './low-detail.js';
+import { visibilityBatch } from './vegetation.js';
 import { createCharacter } from './character.js';
+import { actorShadow } from './actor-shadow.js';
 import { glazingMaterial, extractGlazing } from './glazing.js';
 
 function geometry(part) {
@@ -32,49 +35,6 @@ function noiseTexture() {
   tex.generateMipmaps = true;
   tex.needsUpdate = true;
   return tex;
-}
-
-// An InstancedMesh has just one bounding sphere for the whole campus. Compact
-// its visible matrices on camera changes, without changing the collider list.
-function visibilityBatch(mesh, leaves) {
-  const source = mesh.instanceMatrix.array.slice();
-  const count = mesh.count,
-    matrix = new THREE.Matrix4();
-  mesh.geometry.computeBoundingSphere();
-  const sphere = mesh.geometry.boundingSphere.clone();
-  if (leaves) {
-    leaves.geometry.computeBoundingSphere();
-    sphere.union(leaves.geometry.boundingSphere);
-  }
-  const instances = Array.from({ length: count }, (_, i) => {
-    matrix.fromArray(source, i * 16);
-    return sphere.clone().applyMatrix4(matrix);
-  });
-  const current = Int32Array.from({ length: count }, (_, i) => i);
-  const reflected = new THREE.Sphere();
-  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  return (frustum, mirror) => {
-    let n = 0,
-      changed = false;
-    for (let i = 0; i < count; i++) {
-      const bound = instances[i];
-      if (frustum && !frustum.intersectsSphere(bound)) {
-        if (!mirror) continue;
-        reflected.copy(bound);
-        reflected.center.y = 2 * WATER_LEVEL - reflected.center.y;
-        if (!frustum.intersectsSphere(reflected)) continue;
-      }
-      if (current[n] !== i) {
-        current[n] = i;
-        mesh.instanceMatrix.array.set(source.subarray(i * 16, i * 16 + 16), n * 16);
-        changed = true;
-      }
-      n++;
-    }
-    mesh.count = n;
-    if (leaves) leaves.count = n;
-    if (changed) mesh.instanceMatrix.needsUpdate = true;
-  };
 }
 
 function contactSheet(model, showPlants) {
@@ -133,7 +93,8 @@ function contactSheet(model, showPlants) {
 export function createRenderer(canvas, model, { lite = false } = {}) {
   const renderer = new THREE.WebGLRenderer({
     canvas,
-    antialias: true,
+    // In the full path the multisampled target is resolved before the final screen quad.
+    antialias: lite,
     powerPreference: 'high-performance',
     alpha: false,
   });
@@ -160,6 +121,7 @@ export function createRenderer(canvas, model, { lite = false } = {}) {
   const skyLight = new THREE.AmbientLight(0xfff7f0, 0.18);
   scene.add(sun, sun.target, hemi, skyLight);
   const player = createCharacter();
+  const actor = lite ? null : actorShadow(player.root);
   // Static campus shadows stay cached. This contact patch follows the rider.
   const shadow = new THREE.Mesh(
     new THREE.PlaneGeometry(1, 1),
@@ -174,17 +136,25 @@ export function createRenderer(canvas, model, { lite = false } = {}) {
   );
   shadow.rotation.order = 'YXZ';
   shadow.rotation.x = -Math.PI / 2;
-  scene.add(player.root, shadow);
+  scene.add(actor?.scene ?? player.root, shadow);
   const sunDir = { value: new THREE.Vector3() },
     twilight = { value: 0 },
     clockS = { value: 0 },
     clay = { value: 0 };
   const grain = { value: noiseTexture() },
-    contact = { value: contactSheet(model, true) };
+    contact = { value: contactSheet(model, true) },
+    campusEnv = lite ? null : createCampusEnvironment(model);
   const aoMaps = [null, contact.value];
   const material = new THREE.MeshLambertMaterial({ vertexColors: true });
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { clockS, clay, grain, contact, twilight });
+    Object.assign(shader.uniforms, { clockS, clay, grain, contact, twilight, sunDir });
+    if (!lite) {
+      shader.defines = { ...shader.defines, CAMPUS_HIGH: 1 };
+      Object.assign(shader.uniforms, { campusEnv }, actor.uniforms);
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <color_fragment>', '#include <color_fragment>\n' + trackPaint)
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + surfaceNormal);
+    }
     shader.vertexShader =
       'attribute float surfaceID; varying vec3 campusPos; varying float surf;\n' +
       shader.vertexShader.replace(
@@ -208,7 +178,8 @@ export function createRenderer(canvas, model, { lite = false } = {}) {
   const sky = new THREE.Mesh(
     new THREE.SphereGeometry(20, 32, 18),
     new THREE.ShaderMaterial({
-      uniforms: { warmth: twilight, sunDir },
+      defines: lite ? {} : { CAMPUS_HIGH: 1 },
+      uniforms: { warmth: twilight, sunDir, grain },
       side: THREE.BackSide,
       depthWrite: false,
       vertexShader: skyVertex,
@@ -216,7 +187,8 @@ export function createRenderer(canvas, model, { lite = false } = {}) {
     }),
   );
   sky.frustumCulled = false;
-  sky.renderOrder = -30;
+  // Fill only the remaining far-depth pixels before drawing transparent glass.
+  sky.renderOrder = 1000;
   scene.add(sky);
   const base = new THREE.Mesh(
     new THREE.PlaneGeometry(4200, 4200),
@@ -250,19 +222,20 @@ export function createRenderer(canvas, model, { lite = false } = {}) {
     mesh.userData.id = d.id;
     mesh.castShadow = d.cast !== false;
     mesh.receiveShadow = true;
-    // The pavilion lives in the site layer. Its roof also needs to stop
-    // third-person cameras, and the bridge is selectable from the lake view.
-    if (d.layer === 'buildings' || d.id === 'lake-bridge') buildingMeshes.push(mesh);
+    // The pavilion roof and pitch fences also stop third-person cameras.
+    // Selecting either pitch in the orbit view frames the pair.
+    if (d.layer === 'buildings' || d.id === 'lake-bridge' || d.id === 'eastpitch') buildingMeshes.push(mesh);
     layer.add(mesh);
   }
   const ponds = [];
-  const clear = glazingMaterial(twilight, clay);
+  const clear = glazingMaterial(twilight, clay, sunDir, !lite, campusEnv);
   for (const d of model.parts) {
     const geo = geometry(d);
     if (d.layer === 'water') {
       ponds.push(geo);
       continue;
     }
+    if (!lite && d.id === 'track') geo.setIndex(new THREE.BufferAttribute(trackIndices(d), 1));
     const sheet = extractGlazing(d, geo);
     add(new THREE.Mesh(geo, material), d);
     if (sheet) add(new THREE.Mesh(sheet, clear), { ...d, cast: false });
@@ -270,7 +243,7 @@ export function createRenderer(canvas, model, { lite = false } = {}) {
   const matrix = new THREE.Matrix4(),
     scale = new THREE.Vector3();
   const foliage = new THREE.MeshLambertMaterial({
-    map: leavesTexture(),
+    map: lite ? null : leavesTexture(),
     vertexColors: true,
     alphaTest: 0.4,
     alphaToCoverage: true,
@@ -291,43 +264,50 @@ export function createRenderer(canvas, model, { lite = false } = {}) {
     });
     mesh.computeBoundingSphere();
     add(mesh, d);
-    let leaves;
-    if (d.layer === 'trees' && !lite) {
-      leaves = new THREE.InstancedMesh(leavesGeometry(d), foliage, d.transforms.length);
-      leaves.instanceMatrix = mesh.instanceMatrix;
-      leaves.computeBoundingSphere();
-      add(leaves, { ...d, cast: false });
+    const proxy = lite ? d : distantVegetation(d);
+    let detail;
+    if (proxy !== d) {
+      const layer = (g, mat = material) => {
+        const part = new THREE.InstancedMesh(g, mat, mesh.count);
+        part.instanceMatrix.array.set(mesh.instanceMatrix.array);
+        part.computeBoundingSphere();
+        add(part, { ...d, cast: false });
+        return part;
+      };
+      const core = leafCore(d);
+      detail = { solid: layer(core === d ? geo : geometry(core)), proxy: layer(geometry(proxy)) };
+      if (d.layer === 'trees' || d.id.startsWith('under'))
+        detail.leaves = layer(leavesGeometry(core), foliage);
+      if (d.layer === 'trees') detail.tips = layer(leavesGeometry(core, true), foliage);
     }
-    batches.push(visibilityBatch(mesh, leaves));
+    batches.push(visibilityBatch(mesh, canvas, frustum, detail));
   }
-  const geo = mergeGeometries(ponds);
-  geo.translate(0, -WATER_LEVEL, 0);
-  geo.rotateX(Math.PI / 2);
-  const water = new Reflector(geo, {
-    textureWidth: lite ? 384 : 896,
-    textureHeight: lite ? 256 : 576,
-    multisample: 0,
-    clipBias: 0.0024,
-    shader: waterShader,
-  });
-  water.rotation.x = -Math.PI / 2;
-  water.position.y = WATER_LEVEL;
-  water.material.uniforms.seconds = clockS;
-  water.material.uniforms.warmth = twilight;
+  for (const hedges of model.parts) {
+    if (lite || !(hedges.id === 'hedges' || hedges.id === 'north-beds' || hedges.id === 'south-beds')) continue;
+    for (const g of hedgeGeometry(hedges)) {
+      const sprays = new THREE.Mesh(g, foliage);
+      add(sprays, { ...hedges, cast: false });
+      batches.push((_, mirror, camera) => {
+        // A spray spans about 40 cm. Hold its state between 7 and 9 pixels.
+        const distance = g.boundingSphere.distanceToPoint(camera.position);
+        const focal = canvas.height * camera.projectionMatrix.elements[5];
+        sprays.visible = distance * (sprays.visible ? 7 : 9) < focal * 0.2;
+      });
+    }
+  }
+  const lake = createLake(mergeGeometries(ponds), { lite, clockS, sunDir, twilight, clay, grain });
+  const water = lake.water;
+  // Reflector defaults to half float even on devices that cannot render to it.
+  if (
+    !renderer.extensions.has('EXT_color_buffer_float') &&
+    !renderer.extensions.has('EXT_color_buffer_half_float')
+  ) {
+    water.getRenderTarget().texture.type = THREE.UnsignedByteType;
+  }
   const mirrorRender = water.onBeforeRender.bind(water);
-  const lakeBoxes = campus.lakes.map(({ p }) => {
-    const { l, t, r, b } = bounds(p);
-    return new THREE.Box3(
-      new THREE.Vector3(l, WATER_LEVEL - 0.1, t),
-      new THREE.Vector3(r, WATER_LEVEL + 0.1, b),
-    );
-  });
-  let distanceToWater = 0,
-    waterDirty = true;
+  let waterDirty = true;
   water.onBeforeRender = (r, s, c) => {
-    const on = !lite && distanceToWater < 146 && clay.value < 0.5;
-    water.material.uniforms.mirror.value = on ? 1 - THREE.MathUtils.smoothstep(distanceToWater, 102, 146) : 0;
-    if (on && waterDirty) {
+    if (lake.mirror && waterDirty) {
       waterDirty = false;
       mirrorRender(r, s, c);
     }
@@ -343,6 +323,7 @@ export function createRenderer(canvas, model, { lite = false } = {}) {
     twilight.value = warm ? 1 : 0;
     sunDir.value.set(...(warm ? [-0.93, 0.48, 0.49] : [-0.61, 1.09, 0.66])).normalize();
     sun.position.copy(sun.target.position).addScaledVector(sunDir.value, 678);
+    if (!lite) fitSunShadow(sun);
     sun.intensity = warm ? 3.34 : 2.84;
     sun.color.set(warm ? 0xffc084 : 0xffebce);
     hemi.color.set(warm ? 0xc1d3eb : 0xc6defc);
@@ -354,6 +335,7 @@ export function createRenderer(canvas, model, { lite = false } = {}) {
   }
   function setPlants(visible) {
     layers.trees.visible = layers.flora.visible = visible;
+    campusEnv?.setPlants(visible);
     const index = +visible;
     contact.value = aoMaps[index] ??= contactSheet(model, visible);
     invalidate();
@@ -381,6 +363,7 @@ export function createRenderer(canvas, model, { lite = false } = {}) {
   function render(camera, t, changed = true, nav) {
     if (nav) {
       player.update(nav);
+      actor?.update(renderer, sunDir.value, nav.showBody);
       shadow.visible = player.root.visible;
       shadow.position.copy(player.root.position);
       shadow.position.y += 0.014;
@@ -388,8 +371,7 @@ export function createRenderer(canvas, model, { lite = false } = {}) {
       shadow.scale.set(1.26, nav.mode === 'bike' ? 2.55 : 1.06, 1);
     }
     clockS.value = t;
-    const { x, y, z } = camera.position;
-    distanceToWater = Math.min(Math.hypot(x + 46, z - 57, y), Math.hypot(x + 200, z + 62, y));
+    const { y } = camera.position;
     if (changed) waterDirty = true;
     // On a shadow refresh the sun needs every caster, including those behind
     // the observer. Mirrored bounds account for the second camera by the lakes.
@@ -397,9 +379,9 @@ export function createRenderer(canvas, model, { lite = false } = {}) {
     frustum.setFromProjectionMatrix(
       matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
     );
-    water.visible = lakeBoxes.some((box) => frustum.intersectsBox(box));
-    const mirror = water.visible && !lite && distanceToWater < 146 && clay.value < 0.5;
-    for (const batch of batches) batch(full ? null : frustum, mirror);
+    water.visible = lake.update(camera, frustum, matrix);
+    const mirror = waterDirty && lake.mirror;
+    for (const batch of batches) batch(full ? null : frustum, mirror, camera);
     scene.fog.density = (post ? 0.00096 : 0.00142) / (1 + Math.max(y - 15, 0) * 0.0039);
     if (post) post.draw(scene, camera);
     else renderer.render(scene, camera);
@@ -410,6 +392,7 @@ export function createRenderer(canvas, model, { lite = false } = {}) {
     layers,
     buildingMeshes,
     cameraLimit,
+    needsWaterAnimation: () => lake.animate,
     resize,
     render,
     setStyle,

@@ -1,8 +1,23 @@
 import { deck, link } from './west-plan.js';
+import { eastField } from './futsal.js';
 
 // Ground approaches match the photographs. The overhead view can have its
 // own target; the platform also needs its elevation to avoid spawning below it.
 const approaches = {
+  south: {
+    walkLook: [-1.6, 3.93, 122.68],
+    walkFov: 66,
+    orbitFov: 41.5,
+    fitAspect: 1.75,
+    fly: { eye: [-1.32, 2.14, 128.693], look: [-6.16, 2.35, 123.41], fov: 49, fitAspect: 1.24 },
+  },
+  north: {
+    walkLook: [80, 4.25, -312.72],
+    walkFov: 64,
+    orbitFov: 56.3,
+    fitAspect: 1.77,
+    fly: { eye: [88.498, 5.28, -322.795], look: [91.743, 2.1, -312.887], fov: 38.7, fitAspect: 1.56 },
+  },
   zhentao: {
     walkLook: [85.8, 8.07, -145.4],
     walkFov: 59.7,
@@ -111,6 +126,13 @@ const approaches = {
   'west-deck': { level: deck, walkLook: [-408.2, 14.1, -105.3], walkFov: 67, orbitFov: 65 },
   track: { walkLook: [-371, 14.2, -84], walkFov: 49 },
   courts: { walkLook: [-353.3, 12.85, -157.78], walkFov: 51 },
+  field: {
+    orbitFov: 40,
+    fitAspect: 1.66,
+    walkLook: [-111.2, 1.12, -63.7],
+    walkFov: 58,
+    fly: { eye: [-121, 14.5, -56], look: [-112.9, 0.58, -77], fov: 48, fitAspect: 1.25 },
+  },
 };
 // Pin at [x,z,h], a camera station [x,y,z], a walkable approach [x,z] and a sightline.
 // The map and free camera use the same local axes as the building meshes.
@@ -329,25 +351,43 @@ export const places = [
     'south',
     '南门',
     '校门',
-    [-1.6, 123.4, 10.33],
-    [-1.6, 6.55, 148],
-    [-1.62, 132.1],
-    [-1.6, 4.73, 122.13],
+    [-1.6, 123.4, 10.52],
+    [-1.6, 6.85, 150.61],
+    [-1.6, 133.13],
+    [-1.6, 5.25, 123.21],
     '南大门 上中路400号 正门 nanmen south gate',
-    '上中路一侧的校门，门柱两边是波浪形挑檐。穿过大门能看到花坛和龙门楼。',
+    '上中路一侧的波浪形挑檐下，两块竖牌分别题着国际部和学校的名称。穿过铁艺门扇能看到花坛和龙门楼。',
     ['south'],
+    {
+      eye: [-1.6, 3.52, 137.76],
+      look: [-1.6, 4.65, 123.21],
+      fov: 109,
+      fitAspect: 0.48,
+      walkFov: 123,
+      walkLook: [-1.6, 3.86, 123.21],
+      fly: { eye: [-1.23, 2.16, 129.436], look: [-5.97, 2.28, 123.75], fov: 81, fitAspect: 0.46 },
+    },
   ),
   spot(
     'north',
     '北门',
     '校门',
-    [79.5, -312.4, 7.2],
-    [85, 17.56, -348],
-    [81.38, -320.54],
-    [78.8, 3.76, -302],
-    '百色路989号 北大门 beimen north',
-    '百色路一侧的校门，向南通往美术中心和甄陶楼。',
+    [80, -312.72, 8.01],
+    [83.476, 5.64, -333.856],
+    [81.616, -322.548],
+    [80, 4.32, -312.72],
+    '百色路989号 北大门 北门小门 北门人行通道 校名墙 beimen north',
+    '从百色路面向校园，左侧弧形校名墙和岗亭之间是人行小门。穿过小门即可沿林荫路向南走。',
     ['north'],
+    {
+      eye: [82.369, 3.1, -327.126],
+      look: [80, 4, -312.72],
+      fov: 115,
+      fitAspect: 0.48,
+      walkFov: 121,
+      walkLook: [80, 3.4, -312.72],
+      fly: { eye: [90.408, 5.27, -323.321], look: [91.945, 2.1, -312.884], fov: 96, fitAspect: 0.46 },
+    },
   ),
   spot(
     'east',
@@ -629,13 +669,14 @@ export const places = [
     'field',
     '东区球场',
     '文体',
-    [-113, -91.4, 0.16],
-    [-133, 45, -47],
-    [-112, -61],
-    [-112, 1, -95],
-    '五人制足球场 排球场 东区足球场',
-    '总务楼西侧的狭长球场。',
-    ['eastpitch'],
+    [-112.61, -91.21, 4.1],
+    [-150.62, 64.55, -90.42],
+    [-120.43, -86.14],
+    [-110.8, 1.8, -91.21],
+    '五人制足球场 五人制球场 东区足球场 小足球场 总务楼旁足球场 futsal',
+    '总务楼西侧的两片五人制足球场沿南北排列。沿西侧小径入场，可绕过隔网前往另一片。',
+    ['eastpitch', eastField.id],
+    { eye: [-113.2, 85, -60], look: [-112.67, 0.2, -87.4], fov: 53.5, fitAspect: 0.465 },
   ),
   spot(
     'services',
@@ -646,7 +687,7 @@ export const places = [
     [-75, -89],
     [-94, 6.6, -91],
     '总务处 医务室',
-    '位于大草坪以北和东区球场旁。',
+    '位于大草坪以北，西侧紧邻两片五人制足球场。',
     [1019979777],
   ),
 ];
