@@ -10,7 +10,7 @@
     "build": "node tools/plan.mjs && node tools/build.mjs && node tools/site-plan.mjs && node tools/inventory.mjs",
     "web": "node tools/build.mjs --web",
     "model": "node tools/build.mjs --model",
-    "test": "node --test tools/check.test.mjs tools/movement.test.mjs tools/west.test.mjs",
+    "test": "node --test tools/check.test.mjs tools/movement.test.mjs tools/west.test.mjs tools/east.test.mjs tools/venues.test.mjs",
     "preview": "node tools/preview.mjs",
     "screenshots": "node tools/preview.mjs --images"
   },

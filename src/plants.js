@@ -137,6 +137,43 @@ function groundAltitude(floors, x, z) {
   return y;
 }
 
+// Fan palms in the narrow paved strip on the north shore of Nianci Lake.
+// Folded blades share a mesh. The tips bend down independently of the stems.
+function palm(g) {
+  const bark = pigment(M.BARK, 0x79644b);
+  g.post(0xb6aa93, 0, 0, 0, 0.498, 0.112, 12);
+  g.post(0x715937, 0, 0.113, 0, 0.431, 0.011, 12);
+  g.post(bark, 0, 0.12, 0, 0.171, 4.13, 9, 0.109);
+  for (let i = 0; i < 14; i++) g.post(0x68583d, 0, 0.27 + i * 0.271, 0, 0.177 - i * 0.004, 0.039, 8);
+  for (let j = 0; j < 16; j++)
+    g.frame(0, 0, 2.4 * j, () => {
+      const lift = 0.024 + j * 0.077,
+        reach = 1.051 - j * 0.046;
+      const mid = [0, 4.18 + 0.46 * lift, reach * 0.61];
+      const col = leaf([0x51763c, 0x58833e, 0x447032, 0x718f42][j % 4]);
+      g.beam(col, [0, 4.018, 0], mid, 0.045, 5, 0.032);
+      const blade = (i, t) => {
+        const ang = (i * Math.PI) / 13;
+        const sag = (1.1 - 0.32 * lift) * t * t;
+        return [
+          0.842 * Math.sin(ang) * t,
+          mid[1] + lift * t + 0.322 * t - sag + (i % 2 ? 0.057 : 0),
+          mid[2] + Math.cos(ang) * t * reach,
+        ];
+      };
+      for (let i = -5; i < 5; i++) {
+        const a = blade(i, 0.51),
+          b = blade(i + 1, 0.51);
+        const point = blade(i + 0.5, 0.99 + (i % 2) * 0.08);
+        const tone = tint(col, i % 2 ? 1.086 : 0.923);
+        g.face(tone, mid, a, b);
+        g.face(tone, b, a, mid);
+        g.face(col, a, point, b);
+        g.face(col, b, point, a);
+      }
+    });
+}
+
 export function plants(model) {
   const rng = random(1934),
     groups = new Map(),
@@ -161,7 +198,18 @@ export function plants(model) {
     rect(76, -209, 126, -138),
     rect(-92, 34, -68, 86),
   ];
-  const obstacles = model.obstacles.map((o) => ({ ...o, ...bounds(o.p) }));
+  const planting = new Set(model.obstacles.map((o) => o.footprint || o));
+  const obstacles = Array.from(planting, (o) => ({ ...o, ...bounds(o.p) }));
+  // Exclude the paved light well, ramps and exterior stairs after sampling.
+  // Rejection here must not reseed unrelated avenues or their understory.
+  const entries = [...model.obstacles, ...model.floors]
+    .filter((o) => o.footprint)
+    .map((o) => ({ ...o, ...bounds(o.p) }));
+  const atrium = campus.buildings.find((d) => d.id === -16439649).holes[0];
+  const clear = (x, z, r) =>
+    !inside(x, z, atrium) &&
+    !(x > 65.2 && x < 68.7 && z > 26.7 && z < 30.1) && // Xianmian north steps
+    !entries.some((o) => x >= o.l - r && x <= o.r + r && z >= o.t - r && z <= o.b + r && within(x, z, o, r));
   const reserved = (x, z) =>
     (x > -114 && x < -86 && z > -162 && z < -134) ||
     (x > 13.1 && x < 31.9 && z > 101.8 && z < 124) ||
@@ -376,16 +424,9 @@ export function plants(model) {
     6.5,
     0.87,
   );
-  row(
-    [
-      [94.18, -5.6],
-      [128, -5.52],
-    ],
-    5.73,
-    'cherry',
-    6.1,
-    1.15,
-  );
+  // Cherry trees frame the south door, leaving the central approach clear.
+  for (const x of [94.18, 99.15, 104.19, 114.26, 119.35, 124.55])
+    place(x + 0.26 * rng(), -5.55 + 0.26 * rng(), 'cherry', 6.1 * (0.93 + 0.14 * rng()), 1.08, 4.07);
   row(
     [
       [87.7, 6.4],
@@ -606,6 +647,17 @@ export function plants(model) {
   ]) {
     place(x, z, h > 8 ? 'redwood' : 'plane', h, 0.69, 3.3, true, westRng);
   }
+  // Four slender trees around the Zhentao court. Keep them on the vegetation
+  // layer, clear of the glazed spine, the entry ramp and the stepping stones.
+  const courtRng = random(8052);
+  for (const [x, z, h] of [
+    [102.5, -177.79, 9.2],
+    [109.44, -177.75, 7.4],
+    [102.69, -164.41, 8.74],
+    [108.83, -164.35, 6.94],
+  ])
+    place(x, z, 'ginkgo', h, 0.682, 3.2, true, courtRng);
+  model.trees = trees.filter((t) => clear(t.x, t.z, 0.694));
   for (const { id, type, variant, ts } of groups.values()) {
     const [name, col] = species[type];
     const make = ['redwood', 'cedar'].includes(type) ? conifer : broadleaf;
@@ -614,7 +666,7 @@ export function plants(model) {
       name + ' · ' + (variant + 1),
       'trees',
       (g) => make(g, type, type.length * 371 + variant * 481, tint(col, variant ? 0.94 : 1.06)),
-      ts,
+      ts.filter(([x, , z]) => clear(x, z, 0.694)),
     );
   }
   const shrubs = [[], [], [], []],
@@ -645,7 +697,7 @@ export function plants(model) {
     [12, 11.17],
     [54.27, 52.4],
     [54.39, 61.38],
-    [85.42, -87.1],
+    [84.24, -82.48],
     [85.42, -98],
   ]) {
     shrubs[0].push([x, 0.08, z, 0, 1.43, 1.72, 1.43]);
@@ -658,11 +710,21 @@ export function plants(model) {
       (g) => {
         g.ellipsoid(leaf(types[i]), 0, 0.43, 0, 0.83, 0.61, 0.68, 8, 5, 0.32, rng);
       },
-      shrubs[i].filter(([x, , z]) => !field.slice(0, 5).some((p) => inside(x, z, p))),
+      shrubs[i].filter(([x, , z]) => clear(x, z, 0.476) && !field.slice(0, 5).some((p) => inside(x, z, p))),
     );
+  const palms = [];
+  for (const [i, x] of [
+    -174.32, -171.34, -167.31, -163.96, -159.54, -156.72, -151.37, -148.44, -144.9,
+  ].entries()) {
+    const z = -85.887 + (x + 159) * 0.016,
+      scale = 0.892 + ((i * 7) % 5) * 0.085;
+    palms.push([x, 0.047, z, i * 1.87, 1.114, scale, 1.111]);
+    model.solid(rect(x - 0.166, z - 0.166, x + 0.166, z + 0.166), [], 4.4 * scale);
+  }
+  model.repeat('pool-palms', '泳馆临湖棕榈', 'flora', palm, palms);
   model.add('hedges', '绿篱与树池', 'flora', (g) => {
     const paving = [...ground.squares, ...ground.parking].map(([p, ...holes]) => ({ p, holes }));
-    for (const t of trees) {
+    for (const t of model.trees) {
       if (!paving.some((d) => within(t.x, t.z, d))) continue;
       g.post(0xbcb6a3, t.x, 0.044, t.z, 0.93, 0.095, 14);
       g.post(0x72583a, t.x, 0.14, t.z, 0.78, 0.019, 14);
@@ -672,6 +734,16 @@ export function plants(model) {
       g.box(leaf(tint(m, 1.14)), x, 0.08 + h, z, w - 0.07, 0.088, d - 0.07);
     };
     for (const s of [-1, 1]) {
+      // Hedges stop on either side of the art porch. Keep the central steps
+      // and the plaza sign free when planting the two north entrances.
+      const x = 37.15 + s * 11;
+      hedge(x, -224.36 + s * 0.21, 14.47, 0.87, 0.89, 0x426330);
+      hedge(x, -223.29 + s * 0.21, 14.47, 0.64, 0.47, 0x658642);
+      hedge(37.15 + s * 4.067, -222.79 + s * 0.08, 0.71, 2.04, 0.48, 0x496636);
+      for (let i = 0; i < 3; i++) {
+        const u = -3.77 + s * (11.28 + i * 3.69);
+        g.ellipsoid(leaf(0x456331), u, 0.67, -137.38, 0.979, 0.845, 0.867, 10, 6);
+      }
       hedge(s * 17.72, 10.41, 13.35, 0.72, 0.65, 0x744735);
       hedge(s * 29, 11.35, 8.16, 0.79, 0.63);
       hedge(s * 5.2, 30.46, 0.68, 21.24, 0.35);
@@ -681,12 +753,11 @@ export function plants(model) {
       hedge(57.1, 57 + s * 14.43, 0.83, 15.39);
       hedge(-125, 65 + 20 * s, 0.72, 35.6);
     }
-    for (let i = 0; i < 5; i++)
-      for (const s of [-1, 1]) {
-        const x = 80 + i * 7,
-          z = -136.9 + s * 1.7;
-        g.box(0x955344, x, 0.08, z, 1.17, 0.72, 1.17);
-        g.ellipsoid(leaf(0x58803f), x, 1.02, z, 0.72, 0.64, 0.73, 9, 5, 0.19, rng);
-      }
+    for (const x of [78.5, 82.5, 91.5, 95.5, 99.5, 103.5, 107.5, 111.5]) {
+      const z = -134.677;
+      g.box(0x955344, x, 0.08, z, 1.17, 0.72, 1.17);
+      g.ellipsoid(leaf(0x58803f), x, 1.02, z, 0.72, 0.64, 0.73, 9, 5, 0.19, rng);
+      model.solid(rect(x - 0.585, z - 0.585, x + 0.585, z + 0.585), [], 1.68);
+    }
   });
 }

@@ -120,7 +120,7 @@ async function run(page, touch) {
   assert.equal(await title(), '全校总览');
   if (!touch) await shot(page, 'campus');
   await click('#mini');
-  assert.equal(await page.locator('#results button').count(), 41);
+  assert.equal(await page.locator('#results button').count(), 42);
   await click('[data-scale="1.3"]');
   await click('[data-scale="1"]');
   await click('#categories button:has-text("园林")');
@@ -304,6 +304,10 @@ async function checkControls(p) {
     ['屋顶草坪', '羽毛球馆'],
     ['羽毛球馆外梯', '体育连廊'],
     ['网球中心', '网球中心'],
+    ['影视传媒中心', '影视媒体中心'],
+    ['影视媒体中心', '影视媒体中心'],
+    ['音乐戏剧中心', '音乐戏剧中心'],
+    ['游泳馆与乒乓馆', '室内游泳馆'],
   ]) {
     await press('g');
     await p.fill('#query', term);

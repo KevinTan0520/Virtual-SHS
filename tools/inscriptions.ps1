@@ -2,9 +2,10 @@
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Drawing
 $family = [System.Drawing.FontFamily]::new("Noto Serif SC SemiBold")
-$chars = "上海市中学龙门楼先棉堂兴大礼逸夫工程念慈甄陶红西图书信息心网球美术体育馆校史陈列音乐剧餐厅国际部办公卧亭羽毛游泳本食罗森欢迎您"
+$chars = "上海市中学龙门楼先棉堂兴大礼逸夫工程念慈甄陶红西图书信息心网球美术体育馆校史陈列音乐剧餐厅国际部办公卧亭羽毛游泳本食罗森欢迎您全文明单位园辦樓興圖書影视传媒戏进口"
 $data = [ordered]@{}
-foreach ($chr in $chars.ToCharArray()) {
+$venueSigns = @("Shanghai High School","History Exhibition","Art Center","MUSIC AND DRAMA CENTER","LAWSON")
+foreach ($chr in ($chars.ToCharArray() + @("Library & Media centre") + $venueSigns)) {
     $p = [System.Drawing.Drawing2D.GraphicsPath]::new()
     $p.AddString([string]$chr,$family,0,100,[System.Drawing.PointF]::new(0,0),[System.Drawing.StringFormat]::GenericTypographic)
     $p.Flatten($null,0.42)
@@ -26,3 +27,6 @@ foreach ($chr in $chars.ToCharArray()) {
 $family.Dispose()
 $outPath = Join-Path $PSScriptRoot "../data/inscriptions.json"
 [System.IO.File]::WriteAllText($outPath, ($data | ConvertTo-Json -Depth 8 -Compress),[System.Text.UTF8Encoding]::new($false))
+# Preserve the approved outlines on unrelated buildings.
+& node (Join-Path $PSScriptRoot 'clean-inscriptions.mjs') @venueSigns '传' '陈' '乐'
+if ($LASTEXITCODE -ne 0) { throw 'Could not normalize the inscription contours.' }

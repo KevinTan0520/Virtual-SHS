@@ -1,6 +1,7 @@
 import { C, glass, metal, stone } from './materials.js';
 import { rect, transform } from './geo.js';
 import { inscription, windowBay, door } from './architecture.js';
+import { downlight } from './exterior.js';
 
 const blue = 0x07559f,
   ocean = 0x006fb7,
@@ -15,69 +16,75 @@ const x0 = 43.12,
 const world = transform(x0, z0, orientation);
 const goods = [0xf0d482, 0x369e8d, 0xd84e38, 0x749fc4, 0xe69446, 0xeceac8, 0x71a447, 0xee926a];
 
-// A compact, geometric wordmark in raised white strokes.
-function lettering(g, x, y, z, scale) {
-  const profiles = [
-    [
-      [0, 1],
-      [0, 0],
-      [0.63, 0],
-    ],
-    [[0, 0], [0.3, 1], [0.42, 1], [0.72, 0], null, [0.16, 0.37], [0.56, 0.37]],
-    [
-      [0, 1],
-      [0.19, 0],
-      [0.29, 0],
-      [0.46, 0.71],
-      [0.62, 0],
-      [0.72, 0],
-      [0.91, 1],
-    ],
-    [
-      [0.67, 0.86],
-      [0.56, 0.99],
-      [0.17, 0.99],
-      [0.04, 0.86],
-      [0.04, 0.65],
-      [0.16, 0.53],
-      [0.56, 0.47],
-      [0.69, 0.34],
-      [0.69, 0.14],
-      [0.56, 0.01],
-      [0.17, 0.01],
-      [0.01, 0.16],
-    ],
-    [
-      [0.03, 0.18],
-      [0.03, 0.81],
-      [0.19, 0.99],
-      [0.56, 0.99],
-      [0.72, 0.81],
-      [0.72, 0.18],
-      [0.56, 0.01],
-      [0.19, 0.01],
-      [0.03, 0.18],
-    ],
-    [
-      [0, 0],
-      [0, 1],
-      [0.7, 0],
-      [0.7, 1],
-    ],
-  ];
-  for (let i = 0; i < profiles.length; i++) {
-    const points = profiles[i],
-      u = x + [-3.03, -2.1, -1.04, 0.21, 1.26, 2.32][i] * scale;
-    const point = ([a, b]) => [u + a * scale, y + (b - 0.5) * scale, z];
-    for (let j = 1; j < points.length; j++) {
-      if (points[j] && points[j - 1]) {
-        g.beam(ice, point(points[j - 1]), point(points[j]), 0.094 * scale, 8);
-      }
-    }
-    for (const p of points)
-      if (p) g.ellipsoid(ice, ...point(p), 0.094 * scale, 0.094 * scale, 0.094 * scale, 8, 4);
+// The school video shows a deep blue folded lightbox, raised serif letters
+// and a scalloped red valance just below the fascia.
+function shopSign(g) {
+  const x = 14.62,
+    w = 29.78;
+  g.box(metal(0x12375e), x, 2.721, 1.05, w, 0.989, 0.518);
+  g.box(blue, x, 2.771, 1.304, w - 0.12, 0.879, 0.071);
+  g.box(ice, x, 2.736, 1.339, w, 0.065, 0.036);
+  g.box(ocean, x, 3.636, 1.33, w, 0.1, 0.139);
+  g.box(0x095298, x, 2.687, 1.327, w, 0.078, 0.162);
+  for (let i = 1; i < 14; i++) {
+    const u = x - w / 2 + (i * w) / 14;
+    if (Math.abs(u - doorX) < 3.5) continue;
+    g.box(0x074d89, u, 2.804, 1.343, 0.023, 0.821, 0.015);
   }
-  inscription(g, '罗森', x + 4.86 * scale, y, z, scale * 1.21, false, ice, 1.08);
+  inscription(g, 'LAWSON', doorX - 0.28, 3.217, 1.354, 0.773, false, ice, 1, 0.09);
+  inscription(g, '罗森', doorX + 2.196, 3.22, 1.354, 0.434, false, ice, 1.12, 0.063);
+  // Scallops follow the run of the awning, with a fine white bound edge.
+  g.box(0x802139, x, 2.632, 1.167, w, 0.064, 0.491);
+  const width = w / 74;
+  const p = (i, f, v) => [x - w / 2 + width * (i + f), 2.49 - 0.075 * Math.sin(f * Math.PI) + v, 1.458];
+  for (let i = 0; i < 74; i++) {
+    for (let j = 0; j < 4; j++) {
+      const a = p(i, j / 4, 0),
+        b = p(i, (j + 1) / 4, 0);
+      const c = [b[0], 2.661, 1.404],
+        d = [a[0], 2.661, 1.404];
+      g.face(0xb13649, a, b, c, d);
+      g.face(0x832939, d, c, b, a);
+      g.face(0xf5cebd, p(i, j / 4, -0.021), p(i, (j + 1) / 4, -0.021), b, a);
+    }
+  }
+  for (let i = 0; i < 10; i++) {
+    const u = 1.35 + i * 2.93;
+    g.box(0xa9a8a0, u, 3.273, 0.35, 0.028, 0.019, 1.06);
+    downlight(g, u, 3.291, 0.578, 0.104);
+  }
+  for (const s of [-1, 1]) {
+    const u = x + s * (w / 2 - 0.077);
+    g.box(0x184477, u, 2.702, 0.68, 0.167, 0.994, 1.362);
+    g.box(red, u, 2.542, 0.651, 0.158, 0.142, 1.411);
+  }
+}
+
+function slidingEntry(g) {
+  const metalFrame = metal(0xd6d8d5);
+  g.box(0x344247, doorX, 2.458, 0.121, 4.982, 0.249, 0.289);
+  g.box(metalFrame, doorX, 2.504, 0.265, 5.092, 0.179, 0.084);
+  g.box(0x303638, doorX, 2.485, 0.321, 0.348, 0.11, 0.093);
+  g.box(0x7fc7a1, doorX, 2.526, 0.369, 0.038, 0.021, 0.019);
+  for (const s of [-1, 1]) {
+    // Open sliding leaves park over the sidelights, away from the approach.
+    const x = doorX + s * 1.564;
+    g.panel(C.curtain, x, 0.216, 0.163, 1.196, 2.27);
+    for (const d of [-1, 1]) g.box(metalFrame, x + d * 0.59, 0.154, 0.182, 0.064, 2.373, 0.095);
+    for (const y of [0.152, 2.36]) g.box(metalFrame, x, y, 0.171, 1.206, 0.106, 0.102);
+    g.box(0x1889ae, x, 1.029, 0.202, 1.141, 0.142, 0.026);
+    for (const y of [1.052, 1.134]) g.panel(0x4dabc3, x, y, 0.224, 1.138, 0.012);
+    g.box(0xf3f1ed, doorX + s * 1.338, 1.546, 0.208, 0.474, 0.299, 0.02);
+    inscription(g, '进口', doorX + s * 1.338, 1.693, 0.222, 0.158, false, 0x4f4544, 1.228);
+    const u = doorX + s * 2.398;
+    g.box(0x635f5c, u, 0.106, 0.003, 0.394, 3.201, 0.46);
+    g.box(0x8c8581, u, 0.237, 0.252, 0.353, 2.918, 0.043);
+    for (let i = 1; i <= 4; i++) g.box(0x5e5856, u, 0.178 + i * 0.583, 0.277, 0.354, 0.017, 0.022);
+    g.box(0x434947, u, 0.114, 0.137, 0.433, 0.176, 0.34);
+  }
+  for (const v of [0.045, 0.148, 0.239]) g.box(steel, doorX, 0.142, v, 2.46, 0.024, 0.054);
+  g.box(0x354249, doorX, 0.139, -0.571, 2.341, 0.029, 1.128);
+  for (let i = -11; i <= 11; i++) g.box(0x485257, doorX + 0.097 * i, 0.168, -0.571, 0.048, 0.008, 1.061);
 }
 
 function stock(g, x, z, w, rows, seed, fridge) {
@@ -204,12 +211,8 @@ export function lawson(g, model) {
         g.box(C.lamp, 1.35 + i * 2.93, 3.245, v, 1.55, 0.05, 0.18);
       }
     }
-    // Blue fascia wraps the shop. The open doors reveal stocked shelves.
-    g.box(blue, 14.62, 2.63, 1.105, 29.78, 1.04, 0.33);
-    g.box(ice, 14.62, 2.61, 1.292, 29.78, 0.153, 0.051);
-    g.box(red, 14.62, 2.63, 1.331, 29.78, 0.06, 0.028);
-    g.box(ocean, 14.62, 3.6, 1.276, 29.79, 0.113, 0.049);
-    lettering(g, doorX - 0.53, 3.159, 1.316, 0.57);
+    shopSign(g);
+    slidingEntry(g);
     for (const [l, r, bays] of [
       [0.16, doorX - 1.22, 11],
       [doorX + 1.22, 29.15, 4],
@@ -218,15 +221,27 @@ export function lawson(g, model) {
         w = r - l;
       solid(x, -0.024, w, 0.104);
       g.box(steel, x, 0.11, 0, w, 0.255, 0.144);
-      for (let i = 1; i < bays; i++) g.box(steel, l + (w * i) / bays, 0.32, 0, 0.072, 2.62, 0.117);
-      for (const h of [0.94, 2.34, 2.76]) g.box(steel, x, h, 0, w, 0.066, 0.104);
-      g.box(blue, x, 0.966, 0.067, w, 0.129, 0.021);
-      g.box(red, x, 0.946, 0.082, w, 0.036, 0.018);
+      const step = w / bays;
+      for (let i = 0; i < bays; i++) {
+        const u = l + step * (i + 0.5);
+        g.panel(C.curtain, u, 0.338, 0.014, step - 0.041, 2.935);
+        if (i) g.box(steel, u - step / 2, 0.32, 0, 0.072, 2.989, 0.117);
+        g.box(0xd1deda, u, 0.357, 0.036, step - 0.064, 0.649, 0.018);
+        for (const d of [-0.29, 0, 0.29]) {
+          const a = u + d * step;
+          g.panel(0xb0ccc9, a, 0.489, 0.05, 0.164, 0.167);
+          g.panel(0xc5d9d4, a, 0.518, 0.055, 0.098, 0.107);
+        }
+      }
+      for (const h of [1.006, 2.346, 2.76]) g.box(steel, x, h, 0, w, 0.062, 0.104);
+      g.box(0x147b9e, x, 1.037, 0.067, w, 0.135, 0.021);
+      for (const y of [1.056, 1.137]) g.box(0x47a4ba, x, y, 0.081, w, 0.012, 0.008);
     }
     for (const s of [-1, 1]) {
       const center = doorX + 4.776 * s;
       g.box(steel, doorX + s * 1.22, 0.12, 0, 0.105, 2.57, 0.155);
-      g.box(ice, doorX + s * 1.66, 0.81, 0.112, 0.858, 0.066, 0.052);
+      solid(doorX + s * 1.564, 0.17, 1.245, 0.109);
+      solid(doorX + s * 2.398, 0.061, 0.422, 0.51);
       for (const h of [0.28, 0.68, 1.08]) {
         g.box(0x6c8b92, center, h, -0.49, 6.91, 0.05, 0.63);
         if (h < 1)
@@ -235,8 +250,6 @@ export function lawson(g, model) {
       }
       solid(center, -0.51, 6.92, 0.68);
     }
-    g.box(steel, doorX, 2.53, 0.01, 2.53, 0.147, 0.224);
-    g.box(0x405358, doorX, 0.137, -0.46, 2.39, 0.018, 1.31);
     for (let i = 0; i < 14; i++) stock(g, 1.54 + i * 2, -5.51, 1.94, 5, i, true);
     solid(14.54, -5.5, 27.97, 0.7);
     for (const x of [2.6, 6.48, 10.42, 14.1, 17.68, 24.34]) {

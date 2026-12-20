@@ -544,18 +544,18 @@ text{font-family:'Microsoft YaHei','Noto Sans SC',sans-serif}
 <circle cx="-62.14" cy="64.59" r="1.1" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="-61.34" cy="71.78" r="1.73" fill="#73a072" fill-opacity="0.41"/>
 <circle cx="-60.92" cy="71.36" r="1.04" fill="#73a072" fill-opacity="0.29"/>
-<circle cx="94.39" cy="-5.47" r="2.33" fill="#cb9081" fill-opacity="0.41"/>
-<circle cx="94.81" cy="-5.89" r="1.41" fill="#cb9081" fill-opacity="0.29"/>
-<circle cx="100.11" cy="-5.5" r="2.17" fill="#cb9081" fill-opacity="0.41"/>
-<circle cx="100.53" cy="-5.92" r="1.31" fill="#cb9081" fill-opacity="0.29"/>
-<circle cx="105.71" cy="-5.32" r="2.19" fill="#cb9081" fill-opacity="0.41"/>
-<circle cx="106.13" cy="-5.74" r="1.32" fill="#cb9081" fill-opacity="0.29"/>
-<circle cx="111.53" cy="-5.5" r="2.34" fill="#cb9081" fill-opacity="0.41"/>
-<circle cx="111.95" cy="-5.92" r="1.41" fill="#cb9081" fill-opacity="0.29"/>
-<circle cx="117.11" cy="-5.33" r="2.41" fill="#cb9081" fill-opacity="0.41"/>
-<circle cx="117.53" cy="-5.75" r="1.46" fill="#cb9081" fill-opacity="0.29"/>
-<circle cx="122.88" cy="-5.4" r="2.16" fill="#cb9081" fill-opacity="0.41"/>
-<circle cx="123.3" cy="-5.82" r="1.31" fill="#cb9081" fill-opacity="0.29"/>
+<circle cx="94.39" cy="-5.42" r="2.19" fill="#cb9081" fill-opacity="0.41"/>
+<circle cx="94.81" cy="-5.84" r="1.32" fill="#cb9081" fill-opacity="0.29"/>
+<circle cx="99.35" cy="-5.46" r="2.04" fill="#cb9081" fill-opacity="0.41"/>
+<circle cx="99.77" cy="-5.88" r="1.23" fill="#cb9081" fill-opacity="0.29"/>
+<circle cx="104.26" cy="-5.3" r="2.06" fill="#cb9081" fill-opacity="0.41"/>
+<circle cx="104.68" cy="-5.72" r="1.24" fill="#cb9081" fill-opacity="0.29"/>
+<circle cx="114.42" cy="-5.49" r="2.2" fill="#cb9081" fill-opacity="0.41"/>
+<circle cx="114.84" cy="-5.91" r="1.33" fill="#cb9081" fill-opacity="0.29"/>
+<circle cx="119.36" cy="-5.34" r="2.26" fill="#cb9081" fill-opacity="0.41"/>
+<circle cx="119.78" cy="-5.76" r="1.37" fill="#cb9081" fill-opacity="0.29"/>
+<circle cx="124.6" cy="-5.42" r="2.03" fill="#cb9081" fill-opacity="0.41"/>
+<circle cx="125.02" cy="-5.84" r="1.23" fill="#cb9081" fill-opacity="0.29"/>
 <circle cx="87.94" cy="6.59" r="2.57" fill="#cb9081" fill-opacity="0.41"/>
 <circle cx="88.36" cy="6.17" r="1.55" fill="#cb9081" fill-opacity="0.29"/>
 <circle cx="94.07" cy="6.73" r="2.35" fill="#73a072" fill-opacity="0.41"/>
@@ -780,8 +780,6 @@ text{font-family:'Microsoft YaHei','Noto Sans SC',sans-serif}
 <circle cx="-257.64" cy="-17.63" r="1.29" fill="#6a9984" fill-opacity="0.29"/>
 <circle cx="-264.56" cy="-17.13" r="1.96" fill="#6a9984" fill-opacity="0.41"/>
 <circle cx="-264.14" cy="-17.55" r="1.19" fill="#6a9984" fill-opacity="0.29"/>
-<circle cx="-271.01" cy="-16.69" r="1.92" fill="#6a9984" fill-opacity="0.41"/>
-<circle cx="-270.59" cy="-17.11" r="1.16" fill="#6a9984" fill-opacity="0.29"/>
 <circle cx="-278.58" cy="5.59" r="1.92" fill="#6a9984" fill-opacity="0.41"/>
 <circle cx="-278.16" cy="5.17" r="1.16" fill="#6a9984" fill-opacity="0.29"/>
 <circle cx="-278.71" cy="11.66" r="1.96" fill="#6a9984" fill-opacity="0.41"/>
@@ -1134,8 +1132,6 @@ text{font-family:'Microsoft YaHei','Noto Sans SC',sans-serif}
 <circle cx="-80.59" cy="-115.79" r="1.87" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="36.73" cy="90.54" r="3.72" fill="#73a072" fill-opacity="0.41"/>
 <circle cx="37.15" cy="90.12" r="2.24" fill="#73a072" fill-opacity="0.29"/>
-<circle cx="-274.71" cy="-89.47" r="3.24" fill="#73a072" fill-opacity="0.41"/>
-<circle cx="-274.29" cy="-89.89" r="1.96" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="-202.14" cy="-156.88" r="2.5" fill="#73a072" fill-opacity="0.41"/>
 <circle cx="-201.72" cy="-157.3" r="1.51" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="143.35" cy="-9.87" r="2.51" fill="#73a072" fill-opacity="0.41"/>
@@ -1202,8 +1198,6 @@ text{font-family:'Microsoft YaHei','Noto Sans SC',sans-serif}
 <circle cx="133.97" cy="-30.66" r="0.86" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="-30.57" cy="-115.79" r="3.04" fill="#73a072" fill-opacity="0.41"/>
 <circle cx="-30.15" cy="-116.21" r="1.84" fill="#73a072" fill-opacity="0.29"/>
-<circle cx="-279.33" cy="-15.71" r="2.71" fill="#cb9081" fill-opacity="0.41"/>
-<circle cx="-278.91" cy="-16.13" r="1.64" fill="#cb9081" fill-opacity="0.29"/>
 <circle cx="23.96" cy="-25.14" r="3.25" fill="#73a072" fill-opacity="0.41"/>
 <circle cx="24.38" cy="-25.56" r="1.96" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="62.39" cy="-187.31" r="3.36" fill="#73a072" fill-opacity="0.41"/>
@@ -1382,8 +1376,6 @@ text{font-family:'Microsoft YaHei','Noto Sans SC',sans-serif}
 <circle cx="-78.34" cy="118.24" r="0.85" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="55.84" cy="-59.42" r="3.5" fill="#73a072" fill-opacity="0.41"/>
 <circle cx="56.26" cy="-59.84" r="2.11" fill="#73a072" fill-opacity="0.29"/>
-<circle cx="-110.39" cy="61.8" r="2.31" fill="#73a072" fill-opacity="0.41"/>
-<circle cx="-109.97" cy="61.38" r="1.39" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="-26.08" cy="-145" r="3.49" fill="#73a072" fill-opacity="0.41"/>
 <circle cx="-25.66" cy="-145.42" r="2.11" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="29.46" cy="-281.08" r="2.83" fill="#73a072" fill-opacity="0.41"/>
@@ -1540,8 +1532,6 @@ text{font-family:'Microsoft YaHei','Noto Sans SC',sans-serif}
 <circle cx="-293.31" cy="-229.38" r="1.17" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="52.27" cy="-179.75" r="2.06" fill="#6a9984" fill-opacity="0.41"/>
 <circle cx="52.69" cy="-180.17" r="1.24" fill="#6a9984" fill-opacity="0.29"/>
-<circle cx="67" cy="27.94" r="2.57" fill="#73a072" fill-opacity="0.41"/>
-<circle cx="67.42" cy="27.52" r="1.55" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="-223.67" cy="-78.85" r="3.18" fill="#73a072" fill-opacity="0.41"/>
 <circle cx="-223.25" cy="-79.27" r="1.92" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="-281.7" cy="-241.02" r="1.31" fill="#73a072" fill-opacity="0.41"/>
@@ -1564,8 +1554,6 @@ text{font-family:'Microsoft YaHei','Noto Sans SC',sans-serif}
 <circle cx="-30.84" cy="-22.26" r="2.2" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="-43.04" cy="-113.73" r="2.45" fill="#6a9984" fill-opacity="0.41"/>
 <circle cx="-42.62" cy="-114.15" r="1.48" fill="#6a9984" fill-opacity="0.29"/>
-<circle cx="-105.26" cy="70.46" r="2.11" fill="#73a072" fill-opacity="0.41"/>
-<circle cx="-104.84" cy="70.04" r="1.28" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="-46.92" cy="-43.1" r="3.24" fill="#73a072" fill-opacity="0.41"/>
 <circle cx="-46.5" cy="-43.52" r="1.96" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="154.54" cy="49.42" r="1.26" fill="#73a072" fill-opacity="0.41"/>
@@ -1712,8 +1700,6 @@ text{font-family:'Microsoft YaHei','Noto Sans SC',sans-serif}
 <circle cx="45.72" cy="-43.69" r="2.5" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="-237.48" cy="-181" r="3.14" fill="#73a072" fill-opacity="0.41"/>
 <circle cx="-237.06" cy="-181.42" r="1.89" fill="#73a072" fill-opacity="0.29"/>
-<circle cx="-98.4" cy="59.49" r="2.29" fill="#73a072" fill-opacity="0.41"/>
-<circle cx="-97.98" cy="59.07" r="1.38" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="-262.7" cy="-66" r="1.85" fill="#73a072" fill-opacity="0.41"/>
 <circle cx="-262.28" cy="-66.42" r="1.12" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="-226.49" cy="-143.96" r="2.86" fill="#73a072" fill-opacity="0.41"/>
@@ -1732,8 +1718,6 @@ text{font-family:'Microsoft YaHei','Noto Sans SC',sans-serif}
 <circle cx="22.64" cy="35.91" r="1.59" fill="#6a9984" fill-opacity="0.29"/>
 <circle cx="111.07" cy="13.3" r="3.03" fill="#73a072" fill-opacity="0.41"/>
 <circle cx="111.49" cy="12.88" r="1.83" fill="#73a072" fill-opacity="0.29"/>
-<circle cx="10.63" cy="-142.3" r="3.2" fill="#73a072" fill-opacity="0.41"/>
-<circle cx="11.05" cy="-142.72" r="1.93" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="-126.23" cy="-7.68" r="2.91" fill="#73a072" fill-opacity="0.41"/>
 <circle cx="-125.81" cy="-8.1" r="1.76" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="-67.91" cy="-202.84" r="4" fill="#73a072" fill-opacity="0.41"/>
@@ -1878,8 +1862,6 @@ text{font-family:'Microsoft YaHei','Noto Sans SC',sans-serif}
 <circle cx="-40.91" cy="-80.72" r="1.89" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="47.36" cy="-206.51" r="2.73" fill="#73a072" fill-opacity="0.41"/>
 <circle cx="47.78" cy="-206.93" r="1.65" fill="#73a072" fill-opacity="0.29"/>
-<circle cx="-107.29" cy="46.15" r="2.54" fill="#73a072" fill-opacity="0.41"/>
-<circle cx="-106.87" cy="45.73" r="1.54" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="163.2" cy="72.73" r="3.36" fill="#73a072" fill-opacity="0.41"/>
 <circle cx="163.62" cy="72.31" r="2.03" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="-464.2" cy="-222.9" r="2.39" fill="#73a072" fill-opacity="0.41"/>
@@ -1890,12 +1872,8 @@ text{font-family:'Microsoft YaHei','Noto Sans SC',sans-serif}
 <circle cx="-24.22" cy="-48.94" r="2.06" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="50.24" cy="-172.94" r="3.46" fill="#73a072" fill-opacity="0.41"/>
 <circle cx="50.66" cy="-173.36" r="2.09" fill="#73a072" fill-opacity="0.29"/>
-<circle cx="-106.33" cy="54.1" r="1.44" fill="#73a072" fill-opacity="0.41"/>
-<circle cx="-105.91" cy="53.68" r="0.87" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="139.1" cy="70" r="1.13" fill="#73a072" fill-opacity="0.41"/>
 <circle cx="139.52" cy="69.58" r="0.68" fill="#73a072" fill-opacity="0.29"/>
-<circle cx="-87" cy="24.74" r="2.64" fill="#73a072" fill-opacity="0.41"/>
-<circle cx="-86.58" cy="24.32" r="1.6" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="-404.12" cy="109.69" r="2.55" fill="#73a072" fill-opacity="0.41"/>
 <circle cx="-403.7" cy="109.27" r="1.54" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="-248.21" cy="-226.21" r="2.7" fill="#73a072" fill-opacity="0.41"/>
@@ -1910,8 +1888,6 @@ text{font-family:'Microsoft YaHei','Noto Sans SC',sans-serif}
 <circle cx="18.25" cy="45.28" r="2.35" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="-60.97" cy="-80.31" r="2.62" fill="#73a072" fill-opacity="0.41"/>
 <circle cx="-60.55" cy="-80.73" r="1.58" fill="#73a072" fill-opacity="0.29"/>
-<circle cx="-92.43" cy="66.53" r="2.98" fill="#73a072" fill-opacity="0.41"/>
-<circle cx="-92.01" cy="66.11" r="1.8" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="-105.28" cy="94.45" r="3.15" fill="#73a072" fill-opacity="0.41"/>
 <circle cx="-104.86" cy="94.03" r="1.91" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="-258.09" cy="-98.33" r="2.75" fill="#73a072" fill-opacity="0.41"/>
@@ -1952,8 +1928,6 @@ text{font-family:'Microsoft YaHei','Noto Sans SC',sans-serif}
 <circle cx="-155.14" cy="-166.75" r="0.63" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="114.9" cy="52.27" r="2.4" fill="#73a072" fill-opacity="0.41"/>
 <circle cx="115.32" cy="51.85" r="1.45" fill="#73a072" fill-opacity="0.29"/>
-<circle cx="2.88" cy="-146.15" r="3.79" fill="#73a072" fill-opacity="0.41"/>
-<circle cx="3.3" cy="-146.57" r="2.29" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="-17.36" cy="-178.62" r="3.02" fill="#73a072" fill-opacity="0.41"/>
 <circle cx="-16.94" cy="-179.04" r="1.83" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="-54.92" cy="-114.41" r="3.45" fill="#73a072" fill-opacity="0.41"/>
@@ -2052,8 +2026,6 @@ text{font-family:'Microsoft YaHei','Noto Sans SC',sans-serif}
 <circle cx="22.15" cy="-74.8" r="2.4" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="65.45" cy="6.32" r="1.9" fill="#6a9984" fill-opacity="0.41"/>
 <circle cx="65.87" cy="5.9" r="1.15" fill="#6a9984" fill-opacity="0.29"/>
-<circle cx="-272.32" cy="-81.95" r="3.06" fill="#73a072" fill-opacity="0.41"/>
-<circle cx="-271.9" cy="-82.37" r="1.85" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="-49.75" cy="-131.73" r="3.3" fill="#73a072" fill-opacity="0.41"/>
 <circle cx="-49.33" cy="-132.15" r="1.99" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="121.81" cy="-254.94" r="1.48" fill="#cb9081" fill-opacity="0.41"/>
@@ -2124,8 +2096,6 @@ text{font-family:'Microsoft YaHei','Noto Sans SC',sans-serif}
 <circle cx="-217.46" cy="-103.74" r="1.41" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="-170.51" cy="-55.83" r="2.58" fill="#73a072" fill-opacity="0.41"/>
 <circle cx="-170.09" cy="-56.25" r="1.56" fill="#73a072" fill-opacity="0.29"/>
-<circle cx="-8.93" cy="-143.55" r="3.9" fill="#73a072" fill-opacity="0.41"/>
-<circle cx="-8.51" cy="-143.97" r="2.36" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="-204.79" cy="-89.29" r="2.05" fill="#73a072" fill-opacity="0.41"/>
 <circle cx="-204.37" cy="-89.71" r="1.24" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="-124.85" cy="16.68" r="1.01" fill="#73a072" fill-opacity="0.41"/>
@@ -2136,8 +2106,6 @@ text{font-family:'Microsoft YaHei','Noto Sans SC',sans-serif}
 <circle cx="-16.02" cy="61.69" r="2.02" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="-110.75" cy="105.68" r="4.19" fill="#73a072" fill-opacity="0.41"/>
 <circle cx="-110.33" cy="105.26" r="2.53" fill="#73a072" fill-opacity="0.29"/>
-<circle cx="-100.79" cy="65.97" r="2" fill="#73a072" fill-opacity="0.41"/>
-<circle cx="-100.37" cy="65.55" r="1.21" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="-36.24" cy="-117.17" r="4.17" fill="#73a072" fill-opacity="0.41"/>
 <circle cx="-35.82" cy="-117.59" r="2.52" fill="#73a072" fill-opacity="0.29"/>
 <circle cx="23.27" cy="-19.9" r="2.01" fill="#6a9984" fill-opacity="0.41"/>
@@ -2808,6 +2776,9 @@ text{font-family:'Microsoft YaHei','Noto Sans SC',sans-serif}
 <path fill="#6099b2" stroke="#eff2d9" stroke-width="0.52" fill-rule="evenodd" d="M-307.5 9.46L-298.5 9.46L-298.5 27.46L-307.5 27.46Z"/>
 <path fill="#6099b2" stroke="#eff2d9" stroke-width="0.52" fill-rule="evenodd" d="M-295.32 9.46L-286.32 9.46L-286.32 27.46L-295.32 27.46Z"/>
 <text class="name" font-size="5.33" transform="translate(-296.9 18.46) rotate(0)" fill="#253d34">排球场</text>
+<text class="name" font-size="5.17" transform="translate(-3.68 -130.52) rotate(0)" fill="#253d34">音乐戏剧中心</text>
+<text class="name" font-size="5.13" transform="translate(-3.49 -118.44) rotate(0)" fill="#253d34">影视媒体中心</text>
+<text class="name" font-size="5.33" transform="translate(-324.5 -87.05) rotate(0)" fill="#74501d">体育连廊</text>
 <text class="name" font-size="6.8" transform="translate(68 57) rotate(-90)" fill="#274239">先棉堂</text>
 <text class="name" font-size="6.8" transform="translate(94 -87) rotate(-90)" fill="#274239">工程楼</text>
 <text class="name" font-size="6.8" transform="translate(-94 -89) rotate(-90)" fill="#274239">总务楼</text>
@@ -2817,7 +2788,6 @@ text{font-family:'Microsoft YaHei','Noto Sans SC',sans-serif}
 <text class="name" font-size="5.9" transform="translate(-190 -149) rotate(0)" fill="#253d34">学生宿舍</text>
 <text class="name" font-size="5.9" transform="translate(-241 -116) rotate(0)" fill="#253d34">学生宿舍</text>
 <text class="name" font-size="5.9" transform="translate(-36 -236) rotate(0)" fill="#253d34">国际部第一食堂</text>
-<text class="name" font-size="5.9" transform="translate(-3 -126) rotate(0)" fill="#253d34">音乐戏剧中心</text>
 <text class="name" font-size="5.9" transform="translate(84 107) rotate(0)" fill="#253d34">先棉堂辅楼</text>
 <text class="name" font-size="5.9" transform="translate(-442 46) rotate(0)" fill="#253d34">外教宿舍</text>
 <text class="name" font-size="5.9" transform="translate(-442 -149) rotate(0)" fill="#253d34">教师公寓</text>

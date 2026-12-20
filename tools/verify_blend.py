@@ -5,7 +5,8 @@ import bpy
 
 scene=bpy.context.scene
 assert scene.name=='上海中学 · 徐汇校区'
-assert len(bpy.data.cameras)==41
+assert len(bpy.data.cameras)==42
+assert any(c.name.endswith('· 影视媒体中心') for c in scene.objects if c.type=='CAMERA')
 assert scene.camera.name.endswith('全校总览')
 assert len(scene.collection.children)==9
 assert scene.unit_settings.scale_length==1
@@ -21,6 +22,33 @@ for name in ('西楼玻璃连廊与折梯','西楼架空平台与花池','羽毛
 for name in ('通透玻璃幕墙','渐变玻璃栏板'):
     material=bpy.data.materials[name]
     assert material.node_tree.nodes.get('Principled BSDF').inputs['Alpha'].is_linked
+for name,identifier in (
+    ('甄陶楼',960668935),('办公楼',368388940),('中兴楼',-16439649),
+    ('念慈楼',368379409),('先棉堂',368378799),('工程楼',960668931),
+):
+    obj=scene.objects[name]
+    assert str(obj['id'])==str(identifier),name
+    assert min(obj.dimensions)>8 and len(obj.data.polygons)>2000,name
+    labels={mat.name for mat in obj.data.materials}
+    assert {'窗玻璃','金属','墙体与地面'}<=labels,name
+    if name in ('甄陶楼','中兴楼'):
+        assert {'渐变玻璃栏板','通透玻璃幕墙'}<=labels,name
+    print('Exterior',name,len(obj.data.vertices),'vertices',len(obj.data.polygons),'faces')
+for name,identifier in (
+    ('体育馆',368388947),('大礼堂',960668929),('影视媒体中心',1019979774),
+    ('音乐戏剧中心',960668930),('美术中心',960668933),('本部食堂',368388943),
+    ('校内罗森',1028295609),('网球中心',368388944),('游泳馆与乒乓馆',368388942),
+    ('体育连廊',1284115122),('小学楼',377203973),
+):
+    obj=scene.objects[name]
+    assert str(obj['id'])==str(identifier) and obj.type=='MESH',name
+    assert len(obj.data.polygons)>1500 and max(obj.dimensions)<100,name
+    labels={mat.name for mat in obj.data.materials}
+    if name in ('本部食堂','校内罗森'):
+        assert '通透玻璃幕墙' in labels,name
+    if name=='体育连廊':
+        assert '渐变玻璃栏板' in labels,name
+    print('Venue',name,len(obj.data.vertices),'vertices',len(obj.data.polygons),'faces')
 for obj in scene.objects:
     if obj.type=='MESH' and not obj.name.startswith('展示台'):
         assert obj.data.color_attributes.get('Campus') is not None,obj.name

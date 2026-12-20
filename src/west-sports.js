@@ -1,6 +1,6 @@
 import { C, stone, grass, metal, M, pigment, tint } from './materials.js';
 import { rect, bounds, random } from './geo.js';
-import { block, door, windowBay, inscription } from './architecture.js';
+import { door, windowBay } from './architecture.js';
 import {
   chalk,
   edge,
@@ -13,6 +13,7 @@ import {
   section,
   downlights,
 } from './west-detail.js';
+import { tennisFront } from './tennis-front.js';
 import { link, roofOutline, roofLawn, roofCanopy, roofPlanting } from './west-plan.js';
 
 const roofLevel = 9.21;
@@ -223,14 +224,15 @@ export function badmintonAccess(model) {
   model.solid(eastBay, [], 9.21, 3.42);
   model.solid(rect(-396.84, -96.36, -395.86, -89.55), [], 8.2, 3.98);
 }
-export function tennis(g, d) {
+export function tennis(g, d, model) {
+  model.solid(d.p);
   const x = -306.9,
     z = -185.99;
   g.prism(stone(0xc1c4c4), d.p, 0.04, 6.08, [], 0x9aa0a1);
   g.frame(x, z, 0.012, () => {
     const arc = (i, u) => [u, 6.21 + 2.46 * Math.sin((Math.PI * i) / 22), -21.32 + (43.13 * i) / 22];
     for (let j = 0; j < 22; j++) {
-      g.face(metal(0xb0bbc4), arc(j, -35.88), arc(j + 1, -35.88), arc(j + 1, 35.88), arc(j, 35.88));
+      g.face(metal(0x98afc1), arc(j, -35.88), arc(j + 1, -35.88), arc(j + 1, 35.88), arc(j, 35.88));
       for (const s of [-1, 1]) {
         const a = arc(j, 35.64 * s),
           b = arc(j + 1, 35.64 * s);
@@ -239,69 +241,6 @@ export function tennis(g, d) {
       }
       for (let i = -9; i <= 9; i++) g.beam(0x909ea7, arc(j, i * 3.77), arc(j + 1, i * 3.77), 0.032, 4);
     }
-    // A thin zinc canopy casts a shadow above the paired clerestory and low windows.
-    section(g, -36.35, 20.22, 36.35, 22.82, 5.94, 0.27, 0x57646a);
-    g.box(metal(0x939fa4), 0, 6.19, 22.82, 72.72, 0.24, 0.128);
-    g.box(C.grey, 0, 0.1, 20.85, 71.39, 5.94, 0.23);
-    for (let i = -8; i <= 8; i++) {
-      const u = i * 4.16;
-      if (i === 0 || Math.abs(i) === 1 || Math.abs(i) === 7) {
-        door(g, u, 0.153, 21.05, Math.abs(i) === 7 ? 2.03 : 3.74, 3.16, edge, 3, C.teal);
-      } else
-        windowBay(g, u, 1.54, 21.04, 3.51, 1.54, {
-          bars: 3,
-          frame: chalk,
-          glass: C.teal,
-          transom: 0,
-          sill: false,
-        });
-      windowBay(g, u, 3.86, 21.04, 3.63, 1.37, {
-        bars: 3,
-        frame: chalk,
-        glass: C.deep,
-        transom: 0,
-        sill: false,
-      });
-      g.box(0xd9dcde, u, 3.46, 21.17, 4.17, 0.19, 0.29);
-      g.box(0x969fa3, u + 2.07, 0, 21.05, 0.184, 5.9, 0.38);
-    }
-    g.box(frame, 0, 5.69, 21.72, 7.6, 0.33, 2.85);
-    for (const s of [-1, 1]) g.box(chalk, s * 3.58, 0.13, 22.62, 0.241, 10.11, 0.42);
-    for (let i = 0; i <= 28; i++) {
-      const u = -3.43 + (6.86 * i) / 28;
-      if (Math.abs(u) < 1.77) g.box(edge, u, 3.6, 22.69, 0.053, 6.56, 0.103);
-      else g.box(edge, u, 0.1, 22.69, 0.058, 10.06, 0.125);
-    }
-    for (let i = 0; i <= 37; i++) {
-      const y = 0.26 + i * 0.264;
-      if (y > 3.6) g.box(chalk, 0, y, 22.77, 7.07, 0.06, 0.117);
-      else for (const s of [-1, 1]) g.box(chalk, 2.71 * s, y, 22.77, 1.75, 0.06, 0.12);
-    }
-    for (const y of [3.55, 6.31, 10.12]) g.box(chalk, 0, y, 22.74, 7.39, 0.165, 0.32);
-    inscription(g, '网球中心', 0, 8.69, 23.012, 1.13, false, 0x263537, 1.43);
-  });
-}
-
-export function primary(g, d) {
-  const sand = stone(0xd8bc8c);
-  block(g, d, {
-    style: 'school',
-    h: 15.56,
-    floors: 4,
-    wall: stone(0xe8e1d4),
-    pitch: 5.3,
-    doorSide: 's',
-    top: false,
-  });
-  g.frame(-356.3, -171.46, 0.009, () => {
-    g.box(edge, 0, 0.05, -0.16, 19.93, 15.54, 1.28);
-    for (const x of [-8.51, -3.6, 2.2, 7.56]) g.box(sand, x, 0.26, 0.67, 0.49, 15.83, 0.6);
-    for (let j = 0; j < 4; j++) {
-      const y = 0.98 + j * 3.81;
-      for (const x of [-6.02, -0.67, 4.96])
-        windowBay(g, x, y, 0.567, 3.91, 2.13, { bars: 3, glass: C.teal, frame: chalk, transom: 0.71 });
-    }
-    g.box(chalk, -8.72, 0, 1.08, 1.38, 16.88, 1.23);
-    g.box(C.concrete, -8.72, 16.79, -3, 2.49, 0.28, 9.23);
+    tennisFront(g, model);
   });
 }

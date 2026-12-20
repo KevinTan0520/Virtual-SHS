@@ -42,7 +42,7 @@ if(point.y<5.&&k!=13){
 }
 vec3 light=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse;
 vec3 col=diffuseColor.rgb;
-if(k==1){
+if(k==1||k==21){
   vec3 refl=reflect(-eye,norm);
   float f=pow(1.-max(0.,dot(norm,eye)),3.);
   float shine=smoothstep(-.35,.48,refl.y);
@@ -56,6 +56,15 @@ if(k==1){
   float blinds=smoothstep(.66,.70,shade)*.74;
   interior+=vec3(.07,.052,.035)*blinds;
   light=mix(interior,outside,.12+.16*shine+.19*f)+twilight*vec3(.42,.225,.08)*step(.52,shade);
+  if(k==21){
+    // The library stair tower and the atrium are continuous curtain walls.
+    // Use one reflected skyline, without the classroom blinds between floors.
+    float canopy=smoothstep(.035,.185,refl.y+(scene-.5)*.144);
+    vec3 glassSky=mix(vec3(.042,.068,.079),vec3(.226,.389,.566),canopy);
+    glassSky=mix(glassSky,vec3(.358,.207,.135),twilight*.42);
+    vec3 glazing=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)*.78;
+    light=mix(glazing,glassSky*(.85+.22*scene),.165+.064*shine+.32*f);
+  }
 }else if(k==2 || k==12){
   float patches=.5*noise2(proj*.24)+.35*noise2(proj*.09)+.15*noise2(proj*.87)-.46;
   float mottling=dust.x*.34+dust.y*.26+patches*(k==12?.25:.53);
@@ -114,7 +123,7 @@ if(k==1){
 }
 if(clay>.5&&k!=7&&k!=14&&k!=13){
   vec3 illumination=clamp((reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)/max(vec3(.012),col),.09,1.4);
-  vec3 paper=k==1?vec3(.27,.37,.40):k==8?vec3(.5,.59,.50):k==2?vec3(.68,.72,.63):vec3(.85,.815,.73);
+  vec3 paper=(k==1||k==21)?vec3(.27,.37,.40):k==8?vec3(.5,.59,.50):k==2?vec3(.68,.72,.63):vec3(.85,.815,.73);
   light=illumination*paper;
 }
 vec3 outgoingLight = light*ao + totalEmissiveRadiance;

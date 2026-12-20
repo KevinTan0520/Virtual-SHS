@@ -15,6 +15,7 @@ const groups = {
 };
 const shading = new Map([
   [M.GLASS, 1],
+  [M.MIRROR_GLASS, 1],
   [M.METAL, 2],
   [M.WATER, 3],
   [M.POOL, 3],

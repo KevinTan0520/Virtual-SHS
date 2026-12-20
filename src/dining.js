@@ -1,11 +1,15 @@
-import { C, stone, glass } from './materials.js';
+import { C, stone, glass, metal, tint } from './materials.js';
 import { direction, dist, rect, transform } from './geo.js';
-import { windowBay, door, block, hip, inscription, railing, trim } from './architecture.js';
+import { block, hip, railing, trim } from './architecture.js';
+import { bay, lights, entryGlass, downlight } from './exterior.js';
 
 const butter = stone(0xe7d3a4),
   coping = stone(0x918e81),
   pier = stone(0xbcbdb4);
 const entrance = -169.12;
+const apronLevel = 0.387,
+  apronEdge = -165.53,
+  apronHalf = 9.835;
 const landing = 2.55,
   upper = 4.32;
 const hall = [
@@ -87,6 +91,7 @@ const parapets = walls.map((path) => path.map((_, i) => section(path, i)));
 function parapet(g, stations) {
   for (const [material, inner, outer, lo, hi] of [
     [butter, 0, 0.16, -thickness, 0.91],
+    [0x66665f, -0.011, 0.169, 0.872, 0.912],
     [coping, -0.018, 0.178, 0.91, 0.977],
   ]) {
     const profile = stations.map(({ at }) => [at(inner, lo), at(outer, lo), at(outer, hi), at(inner, hi)]);
@@ -122,14 +127,17 @@ function stairs(g) {
           front = (i + 1) * step;
         let back = i * step;
         for (const [z, m] of [
-          [front - 0.062, C.concrete],
-          [front - 0.041, 0x817c71],
-          [front, C.ivory],
+          [front - 0.101, i % 2 ? stone(0xc2bfb6) : stone(0xbdbab1)],
+          [front - 0.089, 0x77766f],
+          [front - 0.065, C.concrete],
+          [front - 0.05, 0x797974],
+          [front, C.lime],
         ]) {
           g.face(m, [-w, h, back], [-w, h, z], [w, h, z], [w, h, back]);
           back = z;
         }
-        g.panel(pier, 0, h - rise, front, width, rise);
+        g.panel(pier, 0, h - rise, front, width, rise - 0.039);
+        g.panel(C.lime, 0, h - 0.039, front, width, 0.039);
       }
       g.face(
         pier,
@@ -148,12 +156,30 @@ function stairs(g) {
     g.flat(pier, p, y - thickness, [], true);
   }
   for (const path of parapets) parapet(g, path);
+  // The beams sit against the soffit, above the two paths to the ground floor.
   for (const s of [-1, 1]) {
-    g.box(pier, -100 + s * 2.18, 0, -160.66, 0.42, landing - thickness, 0.48);
-    for (const x of [2.32, 8.88]) g.box(pier, -100 + s * x, 0, -165.96, 0.46, upper - thickness, 0.47);
+    const x = -100 + s * 2.18;
+    g.box(pier, x, 0, -160.66, 0.42, landing - thickness, 0.48);
+    g.box(trimStone, x, 0.094, -160.66, 0.473, 0.39, 0.536);
+    g.box(trimStone, x, 2.032, -160.66, 0.511, 0.231, 0.557);
+    for (const dx of [2.32, 8.88]) {
+      const u = -100 + s * dx;
+      g.box(pier, u, 0, -165.96, 0.46, upper - thickness, 0.47);
+      g.box(trimStone, u, apronLevel, -165.96, 0.491, 0.402, 0.521);
+      g.box(trimStone, u, 3.58, -167.43, 0.471, 0.472, 3.389);
+    }
+    for (const dx of [4.01, 7.16]) {
+      const u = -100 + s * dx;
+      g.box(0x85847c, u, 3.973, -167.319, 0.378, 0.072, 1.283);
+      g.box(C.lamp, u, 3.947, -167.319, 0.293, 0.069, 1.211);
+    }
   }
+  g.box(trimStone, -100, 2.077, -160.66, 4.62, 0.193, 0.447);
+  g.box(trimStone, -100, 3.617, -165.935, 18.139, 0.424, 0.412);
+  for (let i = -8; i <= 8; i++) g.box(0x918c80, -100 + 0.98 * i, 4.029, -167.53, 0.027, 0.013, 2.98);
 }
 
+const trimStone = stone(0xd6d5cb);
 function cooler(g, x, y, z) {
   g.box(C.lime, x, y, z, 0.9, 0.715, 0.44);
   g.post(C.ash, x, y + 0.03, z, 0.28, 0.038, 16);
@@ -170,10 +196,175 @@ function cooler(g, x, y, z) {
     }
   });
 }
+const sash = metal(0xe1e1d8),
+  glassShade = glass(0x516873);
+function lowerDoors(g, x, reverse) {
+  // Four aluminium leaves. The outside pair opens towards the stone landing;
+  // the recessed dark glass behind them marks the limit of the exterior model.
+  const angle = reverse ? -1 : 1;
+  g.box(0x393b39, x, 2.758, 0.045, 4.32, 0.842, 0.084);
+  g.box(butter, x, 3.579, -0.676, 4.308, 6.846, 1.438);
+  g.box(0x3d4240, x, 2.708, -0.658, 4.303, 0.091, 1.389);
+  g.box(0x464640, x, 0.072, -0.635, 4.31, apronLevel - 0.072, 1.494);
+  for (const u of [x - 1.21, x + 1.21]) {
+    g.box(0x969990, u, 2.67, -0.719, 1.602, 0.042, 0.16);
+    g.box(C.lamp, u, 2.657, -0.719, 1.442, 0.019, 0.106);
+  }
+  lights(g, x, apronLevel, -1.372, 4.293, 2.321, {
+    pane: glass(0x253037),
+    frame: 0x474a47,
+    solid: true,
+    cols: 4,
+    rows: [0.793, 1],
+  });
+  lights(g, x, 2.728, 0.101, 4.288, 0.831, {
+    frame: sash,
+    pane: glassShade,
+    cols: 4,
+    rows: [1],
+    solid: true,
+  });
+  const base = apronLevel + 0.02;
+  for (const s of [-1, 1]) g.box(sash, x + s * 2.128, base, 0.164, 0.089, 2.34, 0.135);
+  for (const s of [-1, 1]) {
+    const open = s === angle;
+    g.frame(x + s * 2.069, 0.151, open ? -s * 1.364 : 0, () => {
+      lights(g, -s * 0.493, base, 0, 0.986, 2.323, {
+        frame: sash,
+        pane: C.curtain,
+        cols: 1,
+        rows: [1],
+        bar: 0.074,
+        solid: true,
+      });
+      const u = -0.876 * s;
+      g.post(sash, u, 1.097, 0.181, 0.021, 0.938, 8);
+      for (const y of [1.153, 1.962]) g.box(sash, u, y, 0.092, 0.042, 0.041, 0.176);
+    });
+    if (!open) {
+      lights(g, x + s * 0.541, base, 0.158, 1.061, 2.319, {
+        frame: sash,
+        pane: C.curtain,
+        cols: 1,
+        rows: [1],
+        bar: 0.065,
+        solid: true,
+      });
+      g.post(sash, x + s * 0.129, 1.064, 0.328, 0.021, 0.907, 8);
+      for (const y of [1.107, 1.938]) g.box(sash, x + s * 0.129, y, 0.25, 0.04, 0.04, 0.149);
+    } else {
+      // Hinged side light parked behind the open frame.
+      g.frame(x + s * 2.024, 0.114, s * 1.46, () =>
+        lights(g, -s * 0.498, base, 0, 0.997, 2.303, {
+          frame: sash,
+          pane: C.curtain,
+          cols: 1,
+          rows: [1],
+          solid: true,
+        }),
+      );
+      g.box(0x434d4b, x + s * 1.05, base, 0.133, 2.071, 0.042, 0.173);
+    }
+  }
+  g.box(0x802837, x, apronLevel, 1.042, 4.227, 0.018, 1.242);
+  g.box(0xab3744, x, apronLevel + 0.017, 1.042, 4.098, 0.009, 1.131);
+}
+
+function southFace(g) {
+  const pitch = 4.56;
+  for (let i = -4; i <= 4; i++) {
+    const x = i * pitch;
+    for (let j = 0; j < 2; j++) {
+      const bottom = j * upper;
+      if (Math.abs(i) === 1) {
+        if (!j) lowerDoors(g, x, i === 1);
+        else
+          entryGlass(g, x, upper + 0.004, 0.101, 4.216, 3.054, {
+            frame: sash,
+            pairs: 2,
+            handles: metal(0x999e9c),
+            pane: glassShade,
+            transom: 0.778,
+          });
+        continue;
+      }
+      const centre = i === 0;
+      const y = bottom + (centre ? (j ? 0.114 : 0.426) : 0.969);
+      const h = (j ? 7.497 : 3.575) - y;
+      // The heavier uprights carry two narrow inner lights in each bay.
+      bay(g, x, bottom + 0.055, 0.032, pitch, 3.659, 4.338, h, y - bottom - 0.055, butter, {
+        pane: glassShade,
+        frame: sash,
+        depth: 0.212,
+        bar: 0.069,
+        stoneSill: false,
+        solid: true,
+        cols: 4,
+        rows: centre ? [0.295, 0.748, 1] : [0.479, 0.793, 1],
+        seed: i + j + 5,
+      });
+      if (!centre)
+        for (const d of [-1.593, -0.529, 0.529, 1.593])
+          g.box(sash, x + d, y + 0.043, 0.096, 0.047, h * 0.479 - 0.062, 0.068);
+    }
+    g.box(butter, x, 7.528, 0.192, pitch - 0.082, 2.85, 0.508);
+    g.box(0xafa890, x, 7.481, 0.178, pitch - 0.029, 0.061, 0.542);
+    g.box(butter, x, 3.601, 0.172, pitch - 0.112, Math.abs(i) < 2 ? 0.69 : 1.293, 0.416);
+    if (Math.abs(i) === 1 || i === 0) {
+      // Keep the plinth below the upper doorway and the central stair glazing.
+      g.box(trimStone, x, 4.229, 0.217, pitch - 0.129, 0.077, 0.425);
+    }
+  }
+  for (let j = -4.5; j <= 4.5; j++) {
+    const u = j * pitch;
+    g.box(pier, u, 0.116, 0.143, 0.219, 10.307, 0.399);
+    g.box(trimStone, u, 4.36, 0.303, 0.111, 6.025, 0.11);
+    g.box(0xaaa69c, u, 10.354, 0.19, 0.286, 0.153, 0.589);
+  }
+  for (const s of [-1, 1]) {
+    g.box(C.concrete, s * 14.063, 0.087, 0.194, 12.964, 0.327, 0.304);
+    g.post(0x95958c, s * 6.863, 0.286, 0.397, 0.07, 10.073, 8);
+    for (let j = 1; j <= 4; j++) g.post(0x757973, s * 6.863, 2.378 * j, 0.397, 0.087, 0.063, 8);
+    cooler(g, s * 9.94, 3.741, 0.488);
+  }
+  g.box(C.greyBlue, 0, 7.318, 1.872, 17.944, 0.261, 3.774);
+  g.box(0xb7bdba, 0, 7.263, 3.703, 18.111, 0.357, 0.264);
+  g.box(0x858a86, 0, 7.587, 1.904, 18.087, 0.059, 3.826);
+  for (let i = -3; i <= 3; i++) downlight(g, i * 2.54, 7.317, 2.73, 0.142);
+  railing(
+    g,
+    [
+      [-20.47, 0],
+      [20.47, 0],
+    ],
+    10.44,
+    0.42,
+    C.ash,
+  );
+}
+
+function entranceStep(i) {
+  const z = apronEdge + (2 - i) * 0.297;
+  const y = 0.09 + ((i + 1) * (apronLevel - 0.09)) / 3;
+  return { p: rect(-100 - apronHalf, entrance - 0.02, -100 + apronHalf, z), y };
+}
+
 export function dining(g) {
+  // Two small entrance recesses end at the inner doors. Walking stops
+  // at the original threshold, like the other non-enterable buildings.
+  const front = [hall[0]];
+  for (const s of [-1, 1]) {
+    const x = -100.2 + s * 4.56;
+    front.push(
+      [x - 2.15, entrance],
+      [x - 2.15, entrance - 1.405],
+      [x + 2.15, entrance - 1.405],
+      [x + 2.15, entrance],
+    );
+  }
   block(
     g,
-    { p: hall },
+    { p: [...front, ...hall.slice(1)] },
     {
       h: 10.42,
       wall: butter,
@@ -181,61 +372,20 @@ export function dining(g) {
       doorSide: 'e',
       floors: 2,
       top: false,
-      filter: (x, z) => z < entrance - 0.1,
+      filter: (x, z) => z < entrance - 1.51,
     },
   );
   hip(g, -100.4, -197.2, 32.75, 28.65, 10.52, 3.73);
   trim(g, hall, 10.28, 0.19, 0.31, C.ivory);
-  g.frame(-100.2, entrance, 0, () => {
-    const pitch = 4.56;
-    for (let i = -4; i <= 4; i++) {
-      const x = i * pitch;
-      for (let j = 0; j <= 1; j++) {
-        const y = j * 4.04;
-        if (Math.abs(i) === 1) {
-          door(g, x, y + 0.29, 0.06, 4, 3.23, C.trim, 4);
-        } else {
-          windowBay(g, x, y + (i === 0 ? 0.37 : 1.13), 0.055, 4.18, i === 0 ? 3.2 : 2.44, {
-            glass: glass(i % 2 ? 0x496264 : 0x527079),
-            frame: C.trim,
-            bars: 4,
-            transom: 0.52,
-            sill: false,
-            thick: 0.079,
-          });
-          g.panel(C.trim, x, y + 2.96, 0.135, 4.17, 0.064);
-          if (i !== 0) for (const s of [-1, 1]) g.panel(C.trim, x + s * 1.57, y + 1.15, 0.134, 0.053, 1.2);
-        }
-      }
-      g.box(butter, x, 7.63, 0.132, 4.35, 2.74, 0.41);
-      g.box(coping, x, 7.58, 0.131, 4.36, 0.069, 0.435);
-      g.box(butter, x, 3.61, 0.08, 4.33, 0.71, 0.25);
-    }
-    for (let j = -4.5; j <= 4.5; j++) g.box(pier, j * pitch, 0.18, 0.113, 0.24, 10.23, 0.31);
-    g.box(C.concrete, 0, 0.08, 0.17, 41.27, 0.27, 0.44);
-    g.box(C.greyBlue, 0, 7.52, 1.38, 14, 0.26, 2.77);
-    for (let j = -1; j <= 1; j++) g.post(C.lamp, j * 4.6, 7.48, 2, 0.135, 0.065, 10);
-    inscription(g, '本部食堂', 0, 8.94, 0.39, 0.78, false, C.bronze, 1.54);
-    for (const s of [-1, 1]) {
-      g.post(C.ash, s * 7.05, 0.11, 0.32, 0.073, 9.96);
-      cooler(g, s * 9.95, 3.76, 0.33);
-    }
-    railing(
-      g,
-      [
-        [-20.47, 0],
-        [20.47, 0],
-      ],
-      10.44,
-      0.42,
-      C.ash,
-    );
-  });
+  g.frame(-100.2, entrance, 0, () => southFace(g));
   stairs(g);
   // Shallow first-floor apron, paving joints and raised planter beds.
-  g.box(C.path, -100, 0.077, -167.35, 19.65, 0.21, 3.68);
-  for (let i = 0; i < 2; i++)
-    g.box(C.concrete, -100, 0.071, -165.16 - i * 0.26, 19.68, 0.093 + i * 0.092, 0.27);
+  for (let i = 0; i < 3; i++) {
+    const { p, y } = entranceStep(i);
+    g.prism(tint(coping, 1.12), p, y - 0.101, 0.101, [], trimStone);
+    g.box(C.lime, -100, y - 0.034, p[2][1], apronHalf * 2, 0.034, 0.053);
+  }
+  for (let i = -8; i <= 8; i++) g.box(0xbebcb0, -100 + i * 1.179, apronLevel, -167.326, 0.012, 0.003, 3.487);
   for (const s of [-1, 1]) {
     const x = -100 + 15.6 * s;
     g.box(C.grey, x, 0.08, -163.78, 7.76, 0.34, 3.3);
@@ -252,13 +402,15 @@ export function dining(g) {
 export function diningAccess(model) {
   model.solid(hall);
   model.floors.push(
-    { p: rect(-109.83, -169.14, -90.17, -165), y: 0.29 },
+    ...[0, 1, 2].map(entranceStep),
     { p: balcony, y: upper, stairs: true },
     { p: turn, y: landing, stairs: true },
     ...flights,
   );
   for (const s of [-1, 1]) {
     const x = -100 + 15.6 * s;
+    const leaf = -100.2 + s * (4.56 + 1.974);
+    model.solid(rect(leaf - 0.205, entrance, leaf + 0.171, entrance + 1.149), [], 2.764);
     model.solid(rect(x - 3.89, -165.46, x + 3.89, -162.08));
     for (const [offset, z, h] of [
       [2.18, -160.66, landing],

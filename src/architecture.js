@@ -28,18 +28,37 @@ function glyph(ch) {
   letters.set(ch, marks);
   return marks;
 }
-export function inscription(g, text, x, y, z, size, vertical = false, color = C.gold, spacing = 1.22) {
-  Array.from(text).forEach((ch, i) => {
-    const f = (i - (text.length - 1) / 2) * spacing * size;
+export function inscription(
+  g,
+  text,
+  x,
+  y,
+  z,
+  size,
+  vertical = false,
+  color = C.gold,
+  spacing = 1.22,
+  depth = 0,
+) {
+  // Keep Latin type in a single outline to preserve its original kerning and baseline.
+  const line = lettering[text] ? [text] : Array.from(text);
+  line.forEach((ch, i) => {
+    const f = (i - (line.length - 1) / 2) * spacing * size;
+    const point = ([u, v], d) => {
+      // A vertical Latin line is read down the sign, rotated as a single run.
+      if (vertical && ch.length > 1) [u, v] = [-v, u];
+      return [x + (u * size) / 400 + (vertical ? 0 : f), y - (v * size) / 400 - (vertical ? f : 0), z + d];
+    };
     for (const [pts, ind] of glyph(ch)) {
       const k = g.mat.length;
-      for (const [u, v] of pts)
-        g.vertex(
-          [x + (u * size) / 400 + (vertical ? 0 : f), y - (v * size) / 400 - (vertical ? f : 0), z],
-          [0, 0, 1],
-          color,
-        );
+      for (const p of pts) g.vertex(point(p, depth), [0, 0, 1], color);
       for (let j = 0; j < ind.length; j += 3) g.idx.push(k + ind[j], k + ind[j + 2], k + ind[j + 1]);
+    }
+    if (depth) {
+      const edge = tint(color, 0.62);
+      for (const ring of lettering[ch] ?? []) {
+        eachEdge(ring, (a, b) => g.face(edge, point(b, 0), point(a, 0), point(a, depth), point(b, depth)));
+      }
     }
   });
 }

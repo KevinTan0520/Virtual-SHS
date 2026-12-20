@@ -279,6 +279,67 @@ export function directory(nav, model, { visit, choose, interrupt }) {
     });
     categoriesNode.appendChild(b);
   }
+  function labelOffsets(id, width, height) {
+    const side = width / 2 + 8;
+    const regular = [[0, -14]];
+    // At campus scale the auditorium entrances are closer together than
+    // their labels. Place callouts on either side of the central axis.
+    switch (id) {
+      case 'music':
+        if (scale < 0.98)
+          return [
+            [-side - 4, -21],
+            [-side, -17],
+            [0, -27],
+          ];
+        return scale < 1.94 ? [[0, -24]] : regular;
+      case 'media':
+        if (scale < 0.98) {
+          const offset = height + 2;
+          return [
+            [side, -offset],
+            [side - 11, -offset],
+            [side - 22, -offset],
+            [side - 30, -offset],
+            [0, -18],
+            [-side, 0],
+          ];
+        }
+        return scale < 1.94 ? [[side, -10], ...regular] : regular;
+      case 'primary':
+        return scale < 1.94 ? [[0, -39], ...regular] : regular;
+      case 'hall':
+        return scale < 0.78 ? [[0, -7]] : regular;
+      case 'west-deck':
+        return scale < 0.78
+          ? [
+              [0, -44],
+              [0, -39],
+            ]
+          : [[0, -39]];
+      case 'gym':
+        return scale < 0.78 ? [[0, -10]] : regular;
+      case 'sports-link':
+        return [...regular, [0, -18.5], [0, -(height + 2)], [17, -22], [side, -13]];
+      case 'tennis':
+        return [...regular, [14, -14], [20, -20]];
+      case 'natatorium':
+        return [...regular, [0, -11], [-13, -18], [0, -39]];
+      case 'dining':
+        return [...regular, [0, -19], [0, -24]];
+      case 'lawson':
+        return [
+          [0, -39],
+          [side, -12],
+          [side, 10],
+        ];
+      case 'nianci-lake':
+      case 'bridge':
+        return [[0, 13]];
+      default:
+        return regular;
+    }
+  }
   function draw() {
     if (!dialog.open || compact) return;
     w = plan.clientWidth;
@@ -319,40 +380,50 @@ export function directory(nav, model, { visit, choose, interrupt }) {
     const focus = pointed || (query.value || category !== '全部' ? list[index] : null);
     const ordered = [...list.filter((d) => d.kind !== '全景')].sort((a, b) => (b === focus) - (a === focus));
     hit = [];
-    const boxes = [];
-    ctx.font = '600 ' + (w < 420 ? '11' : '12') + 'px "Microsoft YaHei UI", sans-serif';
+    const boxes = [],
+      targets = [];
+    ctx.font = '600 ' + (w < 500 ? '11' : '12') + 'px "Microsoft YaHei UI", sans-serif';
     for (const spot of ordered) {
       const x = px(spot.point[0]),
         y = py(spot.point[1]);
       if (x < 0 || y < 0 || x > w || y > h) continue;
       const active = spot === focus,
         lw = ctx.measureText(spot.name).width + 13,
-        lh = w < 420 ? 19 : 22;
-      const off =
-        spot.id === 'nianci-lake' || spot.id === 'bridge'
-          ? 13
-          : spot.id === 'lawson' || spot.id === 'west-deck'
-            ? -39
-            : -14;
-      const l = clamp(x - lw / 2, 3, w - lw - 3),
-        t = clamp(y - lh * 0.5 + off, 4, h - lh - 3);
-      ctx.beginPath();
-      ctx.arc(x, y, active ? 5 : 3.3, 0, TAU);
-      ctx.fillStyle = active ? '#c45d31' : colors[spot.kind];
-      ctx.strokeStyle = '#fff';
-      ctx.lineWidth = 1.6;
-      ctx.fill();
-      ctx.stroke();
-      if (boxes.some((b) => l < b.r + 1 && l + lw > b.l - 1 && t < b.b + 2 && t + lh > b.t - 2)) {
-        hit.push({ spot, l: x - 6, r: x + 6, t: y - 7, b: y + 7 });
-        continue;
+        lh = w < 500 ? 19 : 22;
+      const choices = labelOffsets(spot.id, lw, lh);
+      const available = choices
+        .map(([dx, dy]) => {
+          const l = clamp(x + dx - lw / 2, 3, w - lw - 3),
+            t = clamp(y + dy - lh / 2, 4, h - lh - 3);
+          return { spot, l, t, r: l + lw, b: t + lh };
+        })
+        .find(
+          ({ l, t, r, b }) => !boxes.some((o) => l < o.r + 1 && r > o.l - 1 && t < o.b + 2 && b > o.t - 2),
+        );
+      const covered = boxes.some((o) => x >= o.l - 2 && x <= o.r + 2 && y >= o.t - 2 && y <= o.b + 2);
+      if (!covered) {
+        ctx.beginPath();
+        ctx.arc(x, y, active ? 5 : 3.3, 0, TAU);
+        ctx.fillStyle = active ? '#c45d31' : colors[spot.kind];
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 1.6;
+        ctx.fill();
+        ctx.stroke();
+        targets.push({ spot, l: x - 5, r: x + 5, t: y - 5, b: y + 5 });
       }
-      const box = { spot, l, r: l + lw, t, b: t + lh };
-      hit.push(box);
-      boxes.push(box);
-      if (spot.id === 'lawson' || spot.id === 'west-deck') {
-        ctx.fillStyle = colors[spot.kind];
-        ctx.fillRect(x - 0.6, t + lh, 1.2, y - 3 - (t + lh));
+      if (!available) continue;
+      const { l, t, r, b } = available;
+      hit.push(available);
+      boxes.push(available);
+      const endX = clamp(x, l + 4, r - 4),
+        endY = clamp(y, t + 4, b - 4);
+      if (!covered && Math.hypot(endX - x, endY - y) > 10) {
+        ctx.beginPath();
+        ctx.strokeStyle = colors[spot.kind];
+        ctx.lineWidth = 1.2;
+        ctx.moveTo(x, y);
+        ctx.lineTo(endX, endY);
+        ctx.stroke();
       }
       ctx.fillStyle = active ? '#17483d' : '#fffef9ed';
       ctx.beginPath();
@@ -364,6 +435,7 @@ export function directory(nav, model, { visit, choose, interrupt }) {
       ctx.fillStyle = active ? '#fff' : colors[spot.kind];
       ctx.fillText(spot.name, l + lw / 2, t + lh / 2 + 0.25);
     }
+    hit.push(...targets);
     // WGS84 north is offset from the rotated campus grid.
     ctx.save();
     ctx.translate(28, 35);

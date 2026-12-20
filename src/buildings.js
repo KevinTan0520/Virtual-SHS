@@ -1,30 +1,50 @@
-import { campus, rect, bounds } from './geo.js';
-import { C, stone, glass } from './materials.js';
-import { block, windowBay, inscription, hip, canopy, roofDeck, door } from './architecture.js';
+import { campus, bounds } from './geo.js';
+import { C, stone } from './materials.js';
+import { block, hip, canopy, roofDeck } from './architecture.js';
 import { dining, diningAccess } from './dining.js';
+import { longmen, longmenAccess } from './longmen.js';
+import { office } from './office.js';
+import { engineering } from './engineering.js';
+import { xianmian } from './xianmian.js';
+import { zhongxing } from './zhongxing.js';
+import { nianci } from './nianci.js';
+import { zhentao } from './zhentao.js';
 import { lawson } from './lawson.js';
-import { gym, gymAccess, sportsLink } from './gym.js';
+import { gym } from './gym.js';
+import { sportsLink } from './sports-link.js';
 import { westWing } from './west.js';
 import { westTerrace } from './west-terrace.js';
 import { westGallery } from './west-gallery.js';
-import { badminton, badmintonAccess, tennis, primary } from './west-sports.js';
-import * as H from './heritage.js';
-import * as N from './modern.js';
+import { badminton, badmintonAccess, tennis } from './west-sports.js';
+import { natatorium } from './natatorium.js';
+import { primary } from './primary.js';
+import { hall } from './heritage.js';
+import { media } from './culture.js';
+import { art } from './art.js';
+import { music } from './music.js';
+import { yifu } from './modern.js';
 
-const bespoke = new Map([
-  [368388943, dining],
-  [368378798, H.longmen],
-  [368378799, H.xianmian],
-  [-16439649, H.zhongxing],
-  [368388940, H.office],
-  [960668929, H.hall],
-  [960668931, H.engineering],
-  [960668935, N.zhentao],
-  [368379409, N.nianci],
-  [-16439316, N.yifu],
+// Entrances and open colonnades define their own walking surfaces while drawing.
+const withAccess = new Map([
   [368388947, gym],
   [368388944, tennis],
+  [368388942, natatorium],
   [377203973, primary],
+  [960668929, hall],
+  [1019979774, media],
+  [960668930, music],
+  [960668933, art],
+  [960668935, zhentao],
+  [368379409, nianci],
+  [-16439649, zhongxing],
+  [368378799, xianmian],
+  [368388940, office],
+  [960668931, engineering],
+]);
+const bespoke = new Map([
+  [368388943, dining],
+  [368378798, longmen],
+  [-16439316, yifu],
   [1284115123, badminton],
   ...[4, 5, 6, 7, 8].map((n) => [1284115120 + n, westWing]),
 ]);
@@ -79,30 +99,6 @@ function ancillary(g, d) {
       g.box(0x868880, 89.68, 12.64, 100.27, 20.44, 0.29, 28.93);
       g.frame(53, 112.87, Math.PI / 2, () => canopy(g, 0, 0.15, 11.27, 2.26, 3.74));
       break;
-    case 368388942:
-      block(g, d, { style: 'sport', floors: 2, h: 12.16, wall: stone(0xf0d8a8), doorSide: 'e', pitch: 6.34 });
-      g.post(C.cream, -182.05, 0, -90.61, 5, 13.85, 28);
-      g.frame(-182.05, -86.08, 0, () =>
-        windowBay(g, 0, 0.88, 0.52, 3.2, 12.45, { glass: C.deep, frame: C.dark }),
-      );
-      g.box(0x94a8ac, -161.78, 12.15, -102.57, 34.5, 0.47, 6.4);
-      for (let i = 0; i <= 14; i++) g.box(0xe4e2cf, -179 + i * 2.45, 12.6, -102.57, 0.095, 0.112, 6.37);
-      break;
-    case 960668933:
-      block(g, d, { style: 'stucco', floors: 1, h: 4.86, doorSide: 's', top: false });
-      g.frame(36.08, -235.13, 0.024, () => {
-        hip(g, 0, 0, 51.4, 18.85, 4.86, 4.88);
-        for (const x of [-17, -9, 2, 13, 21]) {
-          g.box(C.cream, x, 5, 4.58, 4.72, 2.66, 3.43);
-          windowBay(g, x, 5.79, 6.31, 3.06, 1.52, { glass: C.teal, frame: C.cream, bars: 3 });
-          hip(g, x, 5.03, 5.44, 4.16, 7.62, 0.84);
-        }
-        g.box(C.terra, 1.17, 0.08, 9.47, 7.98, 4.4, 1.3);
-        door(g, 1.17, 0.35, 10.15, 3.51, 3.42, C.bronze);
-        hip(g, 1.17, 10.03, 9.19, 3.3, 4.34, 1.18);
-        inscription(g, '美术中心', 1.17, 4.04, 10.24, 0.47, false, C.gold);
-      });
-      break;
     case 1197653047:
       block(g, d, { floors: 2, h: 7.76, style: 'stucco', top: false });
       hip(g, b.x, b.z - 2.51, 19.8, 12.96, 7.77, 2.57);
@@ -111,21 +107,6 @@ function ancillary(g, d) {
       block(g, d, { floors: 2, h: 8.71, style: 'stucco', top: false, roofExtras: false });
       hip(g, -36.83, -236.01, 43.45, 20.31, 8.76, 3.63);
       hip(g, -17.67, -241.64, 14.96, 18.16, 8.76, 3.12);
-      break;
-    case 960668930:
-      block(g, d, {
-        floors: 4,
-        h: 20.6,
-        style: 'sport',
-        wall: stone(0xdcd9c4),
-        pitch: 5.49,
-        doorSide: 'n',
-        roofExtras: true,
-      });
-      g.box(0x858993, -3.71, 20.95, -130.45, 42.21, 0.57, 12.57);
-      break;
-    case 1019979774:
-      block(g, d, { floors: 3, h: 14.2, style: 'school', doorSide: 'w' });
       break;
     case 1019979777:
       block(g, d, { floors: 3, h: 11.32, style: 'stucco', top: false, doorSide: 'e' });
@@ -163,6 +144,18 @@ export function buildings(model) {
   for (const d of campus.buildings) {
     if (d.id === 1207987637) continue; // Lake pavilion is built with the bridge.
     const name = nameFor(d);
+    if (withAccess.has(d.id)) {
+      const start = model.obstacles.length,
+        firstStep = model.floors.length;
+      model.add(String(d.id), name, 'buildings', (g) => withAccess.get(d.id)(g, d, model), {
+        sourceId: d.id,
+      });
+      // Keep the campus-wide planting seed tied to the survey, then trim
+      // trees at the actual porticos after sampling.
+      for (let i = start; i < model.obstacles.length; i++) model.obstacles[i].footprint = d;
+      for (let i = firstStep; i < model.floors.length; i++) model.floors[i].footprint = d;
+      continue;
+    }
     if (d.id === 1028295609 || d.id === 1284115122) {
       const draw = d.id === 1028295609 ? lawson : sportsLink;
       model.add(String(d.id), name, 'buildings', (g) => draw(g, model), { sourceId: d.id });
@@ -173,29 +166,9 @@ export function buildings(model) {
     });
     if ([1276448417].includes(d.id)) continue;
     if (d.id === 368388943) diningAccess(model);
-    else if (d.id === 368388947) gymAccess(model);
     else if (d.id === 1284115123) badmintonAccess(model);
-    else if (d.id === 368378798) {
-      model.solid([
-        [-33.1, -10.84],
-        [33.52, -9.56],
-        [33.02, 10.27],
-        [23.86, 10.1],
-        [23.8, 7.51],
-        [-24, 6.6],
-        [-24, 9.18],
-        [-33.34, 9],
-      ]);
-      for (const [x, w] of [
-        [-7.06, 1.58],
-        [-2.72, 1.34],
-        [2.32, 1.34],
-        [6.66, 1.58],
-      ])
-        model.solid(rect(x - w / 2, 7, x + w / 2, 11.02));
-      model.solid(rect(-7.77, 6, 7.77, 8.03));
-      model.floors.push({ p: rect(-7.83, 7, 7.83, 12.52), y: 0.64, ramp: [1, 12.52, 10.94] });
-    } else model.solid(d.p, d.holes);
+    else if (d.id === 368378798) longmenAccess(model);
+    else model.solid(d.p, d.holes);
   }
   model.add('west-gallery', '西楼玻璃连廊与折梯', 'buildings', westGallery);
   model.add('west-deck', '西楼架空平台与花池', 'buildings', (g) => westTerrace(g, model));

@@ -85,6 +85,7 @@ export function details(model) {
     banners = [];
   const nearObstacle = (x, z) =>
     model.obstacles.some((o) => within(x, z, o, 0.36)) ||
+    model.floors.some((f) => f.footprint && within(x, z, f, 0.36)) ||
     model.trees.some((t) => Math.hypot(t.x - x, t.z - z) < 1.56) ||
     campus.lakes.some((l) => within(x, z, l, 0.66)) ||
     near(x, z, PIER, 1.35, false) ||

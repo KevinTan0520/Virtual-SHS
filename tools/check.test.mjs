@@ -4,9 +4,10 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import validator from 'gltf-validator';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { Box3, PerspectiveCamera, Vector3 } from 'three';
+import { Box3, BufferAttribute, BufferGeometry, Mesh, PerspectiveCamera, Raycaster, Vector3 } from 'three';
 import { createCampus } from '../src/scene.js';
-import { campus, area, inside, within, dist, byID, eachEdge } from '../src/geo.js';
+import { campus, area, inside, within, dist, byID, eachEdge, transform } from '../src/geo.js';
+import { M } from '../src/materials.js';
 import { PIER, ground, WATER_LEVEL } from '../src/terrain.js';
 import { allPlaces, places, whole, searchPlaces, byMesh } from '../src/places.js';
 import { Navigation, WalkSurface, aim } from '../src/navigation.js';
@@ -25,6 +26,46 @@ test('All 56 mapped footprints are represented and both courtyard holes survive'
   for (const k of [-16439649, -16439316]) assert.equal(byID.get(k).holes.length, 1);
   const zhentao = world.parts.find((d) => d.sourceId === 960668935);
   assert.ok(zhentao.p.some((v, i) => i % 3 === 1 && Math.abs(v - 18.35) < 0.001));
+});
+
+test('Longmen doorways, the north oculus and the five south upper windows are visible through the trim', () => {
+  const part = world.parts.find((d) => d.sourceId === 368378798);
+  const geo = new BufferGeometry();
+  geo.setAttribute('position', new BufferAttribute(part.p, 3));
+  geo.setIndex(new BufferAttribute(part.i, 1));
+  const mesh = new Mesh(geo);
+  const site = transform(0, 0, 0.019);
+  const hit = (x, y, z, dx, dz) => {
+    const [u, v] = site(x, z), [a, b] = site(dx, dz);
+    const ray = new Raycaster(new Vector3(u, y, v), new Vector3(a, 0, b));
+    return ray.intersectObject(mesh)[0];
+  };
+  for (const x of [-3.83, -1.23, 0, 1.23, 3.83])
+    assert.equal(part.m[hit(x + 0.21, 10.52, 21, 0, -1).face.a], M.GLASS);
+  for (const x of [-3.83, 0, 3.83])
+    assert.ok(hit(x + 0.22, 2.25, 13, 0, -1).distance > 5, 'portico opening at ' + x);
+  for (const y of [4.83, 8.06, 10.85])
+    assert.equal(part.m[hit(0.24, y, -15, 0, 1).face.a], M.GLASS);
+  assert.equal(part.m[hit(0.75, 10.85, -15, 0, 1).face.a], M.STONE);
+  for (const s of [-1, 1])
+    assert.equal(part.m[hit(s * 37, 0.688, -0.29, -s, 0).face.a], M.GLASS, 'side door clears plinth');
+});
+
+test('Longmen landings follow each tread, with clear passages and solid piers', () => {
+  const site = transform(0, 0, 0.019);
+  const level = (x, z) => surface.floor(...site(x, z));
+  for (const x of [-3.83, 0, 3.83]) {
+    const heights = [12.62, 12.36, 12, 11.62, 11.27, 9.1].map((z) => level(x, z));
+    assert.deepEqual(heights.map((h) => Math.round(h * 100)), [9, 22, 36, 50, 64, 64]);
+    assert.ok(Number.isNaN(level(x, 7.9)));
+  }
+  for (const s of [-1, 1]) {
+    for (const x of [2.18, 5.44]) assert.ok(Number.isNaN(level(x * s, 10.44)));
+    assert.ok(Number.isNaN(level(34.4 * s, 0.43)));
+    const heights = [35.29, 34.89, 34.54, 34.1].map((x) => level(s * x, -0.68));
+    assert.deepEqual(heights.map((h) => Math.round(h * 100)), [9, 22, 37, 51]);
+  }
+  assert.ok(level(0, -11.1) < 0.1 && Number.isNaN(level(0, -10.51)));
 });
 
 test('The paved and green surfaces partition the site, excluding both lakes', () => {
@@ -98,9 +139,9 @@ test('Deterministic vegetation, including mobile and desktop collision footprint
   }
 });
 
-test('39 destinations, 2 overviews, pin links and lookup aliases', () => {
-  assert.equal(places.length, 39);
-  assert.equal(new Set(allPlaces.map((d) => d.id)).size, 41);
+test('40 destinations, 2 overviews, pin links and lookup aliases', () => {
+  assert.equal(places.length, 40);
+  assert.equal(new Set(allPlaces.map((d) => d.id)).size, 42);
   for (const d of places) {
     assert.equal(searchPlaces(d.name)[0].id, d.id);
     for (const id of d.codes) assert.equal(byMesh.get(String(id)), d);
@@ -116,6 +157,10 @@ test('39 destinations, 2 overviews, pin links and lookup aliases', () => {
     ['屋顶草坪', 'badminton'],
     ['羽毛球馆外梯', 'sports-link'],
     ['400号', 'south'],
+    ['影视传媒中心', 'media'],
+    ['影视媒体中心', 'media'],
+    ['游泳馆与乒乓馆', 'natatorium'],
+    ['方孔', 'gym'],
   ]) {
     assert.equal(searchPlaces(q)[0].id, want);
   }

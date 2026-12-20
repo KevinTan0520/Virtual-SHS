@@ -42,6 +42,19 @@ export function landscape(model) {
     );
   }
   model.add(
+    'engineering-apron',
+    '工程楼门前铺地',
+    'terrain',
+    (g) => {
+      // The surveyed path turns north of the doorway. A short flush apron
+      // joins the actual west stair to the parallel path beside the lawn.
+      const slab = rect(79.57, -89.952, 84.58, -85.397);
+      g.prism(C.grey, slab, 0.032, 0.055, [], pigment(M.TILE, 0xc69780));
+      for (const z of [-89.902, -85.447]) g.box(C.warm, 82.075, 0.083, z, 5.011, 0.009, 0.098);
+    },
+    { cast: false },
+  );
+  model.add(
     'curbs',
     '缘石与斑马线',
     'site',
