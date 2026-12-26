@@ -295,11 +295,20 @@ test('Orbit, pan, zoom, mode transitions and interrupted flights stay finite', (
   }
 });
 
-test('No external scripts, styles or runtime models are required', () => {
+test('The offline page includes the full project license and third-party notices', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.doesNotMatch(html, /<script[^>]+src=|<link[^>]+stylesheet|__APP__|__NOTICES__|__STYLES__/i);
+  const license = readFileSync(new URL('../LICENSE', import.meta.url), 'utf8');
+  const embedded = html.match(/<pre id="project-license">([\s\S]*?)<\/pre>/);
+  assert.ok(embedded);
+  const text = embedded[1].replaceAll('&lt;', '<').replaceAll('&amp;', '&');
+  assert.equal(text.replaceAll('\r\n', '\n'), license.replaceAll('\r\n', '\n'));
   assert.match(html, /OpenStreetMap contributors/);
   assert.match(html, /three.js authors/i);
+});
+
+test('No external scripts, styles or runtime models are required', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(html, /<script[^>]+src=|<link[^>]+stylesheet|__APP__|__NOTICES__|__PROJECT_LICENSE__|__STYLES__/i);
 });
 
 test('Khronos glTF validation and an independent GLTFLoader round trip', async () => {

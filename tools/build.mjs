@@ -21,15 +21,15 @@ if (!args.includes('--model')) {
     minify: true,
     legalComments: 'inline',
   });
+  const escapeText = (text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
   const notices = ['node_modules/three/LICENSE', 'node_modules/earcut/LICENSE', 'docs/NotoSerifSC-OFL.txt']
     .map(read)
-    .join('\n\n')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;');
+    .join('\n\n');
   const app = result.outputFiles[0].text.replaceAll(/<\/script/gi, '<\\/script');
   const html = read('src/index.html')
     .replace('/*__STYLES__*/', () => read('src/style.css'))
-    .replace('__NOTICES__', () => notices)
+    .replace('__PROJECT_LICENSE__', () => escapeText(read('LICENSE')))
+    .replace('__NOTICES__', () => escapeText(notices))
     .replace('/*__APP__*/', () => app);
   writeFileSync(fromRoot('index.html'), html);
   console.log('index.html', Buffer.byteLength(html), 'bytes');

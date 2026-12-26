@@ -66,3 +66,4 @@
 - 阅读了 [SJTU-Minhang 项目说明](https://github.com/xiaoxiaowilliamwang/SJTU-Minhang)、[构建说明](https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/main/BUILD.md)和[网页渲染说明](https://github.com/xiaoxiaowilliamwang/SJTU-Minhang/blob/main/web/RENDERING.md)，借鉴分栋建模、离线漫游、地图选点和多种视角。上海中学场景与网页为独立实现。原项目模型、照片和音频未随本项目分发。
 - 地图 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)。[底图](../data/campus.json)和[铺地数据](../data/ground.json)按 [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供。资料图和摄影作品仅用于外观校核，原图权利归各自权利人。
 - 网页使用 [Three.js](https://github.com/mrdoob/three.js) 和 [Earcut](https://github.com/mapbox/earcut)，离线文件中保留许可文本。平面布尔运算使用 [polygon-clipping](https://github.com/mfogel/polygon-clipping)。楼名轮廓来自 [Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc)，随附 [SIL OFL 1.1](NotoSerifSC-OFL.txt)。浏览器界面使用系统字体。
+- 顶栏的 GitHub 图标来自 [Octicons](https://github.com/primer/octicons)。在「漫游指南」中可分别查看[项目非商业使用许可](../LICENSE)和第三方许可。

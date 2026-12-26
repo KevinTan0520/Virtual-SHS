@@ -1,6 +1,6 @@
 # 上海中学 · 徐汇校区三维漫游
 
-[打开漫游](index.html)　·　[更新记录](CHANGELOG.md)　·　[个人仓库](https://github.com/KevinTan0520/Virtual-SHS)　·　[Blender 整校工程](model/Virtual-SHS.blend)　·　[通用 GLB](model/Virtual-SHS.glb)　·　[矢量总平面图](docs/campus-plan.svg)　·　[建筑校核表](docs/buildings.md)
+[打开漫游](index.html)　·　[更新记录](CHANGELOG.md)　·　[个人仓库](https://github.com/KevinTan0520/Virtual-SHS)　·　[Blender 整校工程](model/Virtual-SHS.blend)　·　[通用 GLB](model/Virtual-SHS.glb)　·　[矢量总平面图](docs/campus-plan.svg)　·　[建筑校核表](docs/buildings.md)　·　[非商业使用许可](LICENSE)
 
 ![从南门上空看龙门楼、中兴湖和大礼堂](docs/views/axis.jpg)
 
@@ -126,4 +126,14 @@
 - `model/Virtual-SHS.glb` 保留米制位置、中文分组、材质、顶点色与共享树木网格。导入后启用材质预览或顶点色。
 - [编辑与重建说明](docs/editing.md)包含单栋楼从 Blender 回写网页、调整场地数据、运行验证和更新整校工程的方法。
 
-参考 [SJTU-Minhang](https://github.com/xiaoxiaowilliamwang/SJTU-Minhang) 的漫游方式与模型交付形式。地图 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，派生地理数据按 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供。
+## 版权与使用许可
+
+本项目的原创代码、模型、图像、视频和文档按 [Virtual-SHS 非商业使用许可](LICENSE) 提供。个人和组织均可免费用于非商业用途，包括修改、分发和公开展示。**商业使用须事先取得作者的书面授权。**
+
+公开展示时，请在网页帮助、视频简介、图片说明等容易找到的位置注明作者和出处。可直接使用以下署名。
+
+> Virtual-SHS © 2026 KevinTan0520 · <https://github.com/KevinTan0520/Virtual-SHS>
+
+分发时请保留版权声明和原项目网址，并附上许可全文或链接。发布修改版时请简要说明改动。离线网页可按 **?** 打开「漫游指南」查看许可全文。
+
+参考 [SJTU-Minhang](https://github.com/xiaoxiaowilliamwang/SJTU-Minhang) 的漫游方式与模型交付形式。地图 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，派生地理数据按 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供。第三方代码、字体和图标沿用各自的许可，详见[资料来源与署名](docs/sources.md)。

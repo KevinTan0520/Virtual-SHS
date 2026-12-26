@@ -1090,6 +1090,9 @@ pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+#project-license {
+  font: inherit;
+}
 #loading {
   z-index: 9;
   background: #f1f2eb;
