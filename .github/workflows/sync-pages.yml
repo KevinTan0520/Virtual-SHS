@@ -1,0 +1,88 @@
+name: Sync Virtual-SHS Pages
+
+# 发布时从 src/ 和 data/ 重新构建。修改页面模板请编辑 src/index.html。
+# 组织仓库从 main 根目录发布，站点更新后可在其 Actions 中查看 Pages 进度。
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-virtual-shs-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'KevinTan0520/Virtual-SHS' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /src/
+            /tools/
+            /data/
+            /docs/NotoSerifSC-OFL.txt
+            /LICENSE
+            /package*.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci --omit=dev --ignore-scripts
+      - run: npm run web
+      - name: Check the standalone page
+        run: |
+          grep -Fq '<canvas id="view"' index.html
+          grep -Fq '<pre id="project-license">' index.html
+          if grep -Eiq '<script[^>]+src=|<link[^>]+stylesheet|__(APP|STYLES|PROJECT_LICENSE|NOTICES)__' index.html; then
+            echo "::error::Page contains external dependencies or unresolved placeholders"
+            exit 1
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: website
+          path: index.html
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: website
+          path: website
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: virtual-shs/virtual-shs.github.io
+          ref: main
+          path: site
+          ssh-key: ${{ secrets.SHS_PAGES_DEPLOY_KEY }}
+      - name: Update only index.html
+        working-directory: site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          if [[ "$latest" != "$GITHUB_SHA" ]]; then
+            echo "Skipping an outdated build. main is now at $latest."
+            exit 0
+          fi
+          install -m 0644 ../website/index.html index.html
+          git add -- index.html
+          if git diff --cached --quiet; then
+            echo "The published page is already up to date."
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Publish $GITHUB_REPOSITORY@${GITHUB_SHA:0:12}"
+          git push origin HEAD:main
