@@ -17,7 +17,7 @@ import { triangulate } from '../src/mesh.js';
 import { arcPoint } from '../src/gym-court.js';
 import { M } from '../src/materials.js';
 import { link } from '../src/west-plan.js';
-import { placeById, byMesh, searchPlaces } from '../src/places.js';
+import { allPlaces, placeById, byMesh, searchPlaces } from '../src/places.js';
 import lettering from '../data/inscriptions.json' with { type: 'json' };
 
 const world = createCampus();
@@ -279,7 +279,7 @@ test('Portable GLB positions and topology match each revised web mesh', () => {
   const bytes = readFileSync(new URL('../model/Virtual-SHS.glb', import.meta.url));
   const n = bytes.readUInt32LE(12);
   const doc = JSON.parse(bytes.subarray(20, 20 + n));
-  assert.equal(doc.extras.views.length, 42);
+  assert.equal(doc.extras.views.length, allPlaces.length);
   const parts = Object.values(models).map(({ part }) => part);
   for (const id of ['south', 'north', 'eastpitch']) parts.push(world.parts.find((p) => p.id === id));
   for (const part of parts) {

@@ -28,11 +28,27 @@
 | 办公楼 | [西端高位画面](https://www.bilibili.com/video/BV1ne411Y7yn/?t=305)、[西门近景](https://www.bilibili.com/video/BV1AzEszBEnR/?t=36)、[校方南立面](https://www.shs.cn/szfc.htm)、[北侧航拍](https://www.shs.cn/xxgk.htm)、[EtherealBlade 拍摄的南门楼，CC BY 3.0](https://commons.wikimedia.org/wiki/File:SHSID_Principal%27s_Office.jpg) | 西门上方五窗，南面按成对窄窗与浅色壁柱排列。尖顶和门楼参照校方照片，花叶与放射状金属窗饰参照较早近照，现状细部及背面屋脊交接待核 |
 | 工程楼 | [草坪侧门头与长墙](https://kfr.shs.cn/xyhj/cgss.htm)、[立面和外机](https://www.shs.cn/szfc.htm)、[2025 年深窗框画面](https://www.bilibili.com/video/BV1fDUTB3EQZ/?t=155)、[端墙和屋顶航拍](https://www.vjshi.com/watch/20838250.html) | 草坪侧两处窄窗落在半层高度，门头两边是细长侧窗。按较新影像采用深色窗框、灰色壁柱和多道横檐。东墙、端部收边、外机数量及位置为估算 |
 | 念慈楼 | [校方图书馆全景](https://kfr.shs.cn/xyhj/cgss.htm)、[角塔与门厅](https://www.bilibili.com/video/BV1KF411K7gn/?t=67)、[航拍](https://www.vjshi.com/watch/20840752.html)、[湖侧矮门](https://www.bilibili.com/video/BV1fDUTB3EQZ/?t=75)、[EtherealBlade 拍摄的双语题字，CC BY 3.0](https://commons.wikimedia.org/wiki/File:SHSID_Library_and_Media_Center.jpg) | 玻璃角塔按五列九排分格，楼层横带止于塔侧。阅览室用连续转角窗和外凸立柱，南侧门厅内退。弧形半径、屋面交接和临湖长墙含估算 |
-| 逸夫楼 | [校园风光](https://www.shs.cn/szfc.htm)、[校方场馆设施](https://kfr.shs.cn/xyhj/cgss.htm)、[逸夫楼底图](https://www.openstreetmap.org/relation/16439316) | 逸夫楼按开放日照片复原弧形外墙和天文圆顶，底图标注施工，翻修后的立面和顶部构筑物待核 |
+| 逸夫楼 | [校庆公告](https://www.shs.cn/info/1571/102371.htm)、[场馆设施](https://kfr.shs.cn/xyhj/cgss.htm)、[逸夫楼底图](https://www.openstreetmap.org/relation/16439316) | 采用 2025 年修缮前可交叉核对的外观，保留天井。西北弧翼由校方平面图和实景补绘 |
+| 宿舍区与西区住宅 | [校方校园图](https://www.shs.cn/xxgk.htm)、[宿舍楼外观](https://kfr.shs.cn/xyhj/cgss.htm)、[西区航拍](https://www.shs.cn/info/1571/94321.htm) | 按楼翼和朝向区分外廊、窗墙、斜屋面与平屋面。楼号、用途沿用底图，具体分界见[逐栋对照与补拍清单](residences.md) |
 | 上中路 400 号南门 | [校庆公告正面照](https://www.shs.cn/info/1571/102371.htm)、[开放日门扇开启照](https://www.shs.cn/info/1571/30771.htm)、[Dragon 的门扇和圆章近照](https://www.meipian.cn/3j2x7fo2)、[国际部首页短片开头](https://www.shsid.org/) | 从街侧看，左柱为「上海中學國際部」，右柱为「上海市上海中學」。按照片拟合波浪檐、四组横向格栅、石砌窗墙和门扇花纹。两座主门均为开启状态，圆章及牌匾采用矢量字形近似 |
 | 百色路 989 号北门 | 现场补充说明、[Dragon 从百色路拍摄的 2021 年街景](https://www.meipian.cn/3j2x7fo2)、[校方返校报道](https://www.shs.cn/info/1571/24091.htm)、[校名墙近照](https://www.isacteach.com/high-school/shanghai-high-school/) | 按现场说明将校名墙做成曲面。面向校园时，人行小门在校名墙与左侧岗亭之间，右侧接实体墙。墙面向校园一侧凹进，模型取圆弧半径 6.4 米。实际弧度、小门宽度、门房背面和围墙转折均为估算 |
 | 总务楼西侧东区球场 | 现场补充说明、[场地轮廓](https://www.openstreetmap.org/way/368388951)、[念慈楼附近航拍预览](https://www.vjshi.com/watch/20840752.html)、[英足总收录的五人制场地规则](https://www.thefa.com/football-rules-governance/lawsandrules/laws/futsal/law-1---the-pitch) | 两片五人制足球场沿南北排列。单场按现有围网范围估算为 28 × 18 米，球门内宽 3 米、净高 2 米。场线参照五人制规则，围网高度和西侧开口按小径位置估算 |
 | 其余校门与附属建筑 | [校园位置与交通](https://cn.shsid.org/gywm/xxgk/xywzyjt.htm)、[学校概况](https://eng.shs.cn/School_Overview.htm) | 比例按底图和可见外观估算 |
+
+## 逸夫楼与住宿建筑的影像校核
+
+下列编号对应本地影像索引。视频链接指向所用画面附近。网页与导出模型使用程序几何、材质和字形，照片只供比对。另见[同机位模型对照](residences.md)及[补拍方位图](residence-angles.svg)。
+
+| 部位 | 影像依据 | 能确认的细节与估算范围 |
+| --- | --- | --- |
+| 逸夫楼西门 | EtherealBlade 的 [C035 正面](https://commons.wikimedia.org/wiki/File:YIfu_Building_2.jpg)、[C036 弧翼](https://commons.wikimedia.org/wiki/File:Yifu_Building_3.jpg)（CC BY 3.0），ESPHOBIA 的 [C044 门头侧面](https://commons.wikimedia.org/wiki/File:%E4%B8%8A%E6%B5%B7%E4%B8%AD%E5%AD%A6%E9%80%B8%E5%A4%AB%E6%A5%BC.JPG)、[C045 雨篷下方](https://commons.wikimedia.org/wiki/File:%E4%B8%8A%E6%B5%B7%E4%B8%AD%E5%AD%A6%E9%80%B8%E5%A4%AB%E6%A5%BC%EF%BC%88%E6%AD%A3%E9%97%A8%EF%BC%89.JPG)（CC BY-SA 3.0） | 正面九列三排，中央五格为浅色题字板。侧面两列、檐下格板、玻璃门与短阶可见。进深与字形为近似 |
+| 逸夫楼体量 | [S001 校园平面和 S009 湖景](https://www.shs.cn/xxgk.htm)、[D030 总平面](https://wenhui.whb.cn/zhuzhan/xue/20210724/415510.html)、Dragon 的 [S062–063 花园侧](https://www.meipian.cn/3j2x7fo2)、[S064 正面高位](https://www.shs.cn/__local/1/BF/DD/02492E3B32BA6DBF019CAAFE54D_4A12EB32_212BA.jpg) | 两层弧翼、圆形楼梯间、逐级后退的斜面和圆顶有多角度印证。天井与东南折弧按底图，背面窗列、圆顶半径、屋面设备估算 |
+| 修缮时间 | [2025 年 9 月校方检查记录](https://www.shs.cn/info/1571/106971.htm)、[S147–148 调研报道](https://www.shs.cn/info/1571/109041.htm)、[F095 候选门厅](https://www.bilibili.com/video/BV1irF5zDEs4/?t=99) | 校方记录确认修缮完成。报道提到逸夫楼及西区实验楼，合影未标具体拍摄地点。视频预览中楼名不清，柱式门廊和屋顶现状待核 |
+| 外廊与入口 | [S105 校方宿舍外观](https://kfr.shs.cn/__local/A/A4/C7/25B81978C9EB2B68A107E8BCA10_94AD666B_DEE5F.jpg?e=.jpg)、[S144–145 门扇近景](https://www.shs.cn/info/1571/24091.htm)、[S149 首层内侧](https://www.shs.cn/info/1571/113361.htm)、[F099 上层栏板](https://www.bilibili.com/video/BV1xysje5EjR/?t=102) | 浅色实栏板、短金属护栏、首层格栅、灰墙裙、门窗上亮和白框玻璃门。几处近景可用于构件形制，不能由此认定每个门的位置 |
+| 北排、东翼与院内低楼 | [F028–032 校园游](https://www.bilibili.com/video/BV13q4y1x75r/?t=250)、[F030 院路](https://www.bilibili.com/video/BV13q4y1x75r/?t=260)、[F031 外廊](https://www.bilibili.com/video/BV13q4y1x75r/?t=265) | 用活动室和转角定位 1B。圆孔、雨管和窄竖窗可见。1A 连桥、1C 与 2 号楼的门窗分配按总图和同组建筑推断 |
+| 1D 与 3 号楼 | [F065 媒体团航拍](https://www.bilibili.com/video/BV1qa411Q7bo/?t=187)、[F082 弧形外廊](https://www.bilibili.com/video/BV11N4y1M7Cd/?t=32)、[F097 入口](https://www.bilibili.com/video/BV1xysje5EjR/?t=32) | 红色坡面开口、屋顶凸起、管线与两段长翼的折转关系。入口按步道落点，近景的翼别、顶层开口数与设备用途待核 |
+| 湖边短楼、附楼 | [S009 湖景](https://www.shs.cn/__local/5/F3/49/C59B188A6443C5CFB6282886537_04E0978D_2C8A8.jpg)、[S106 楼牌](https://www.shs.cn/info/1571/107561.htm)、[S135 航拍](https://www.shs.cn/__local/1/AF/DC/78EA9100D628312D7031D4301BD_247A3628_6153D.jpg)、[F027 门墙](https://www.bilibili.com/video/BV13q4y1x75r/?t=240)、[F057 小路](https://www.bilibili.com/video/BV1H24y147H3/?t=10) | 湖边可见侧阳台、斜面顶层和空调。S106 写有“学生宿舍 4 号楼”，缺少能定位到东西两栋的全景。附楼采用砖色仅作推测 |
+| 西区住宅 | [S125 西楼全景](https://www.shsid.org/ABOUT_US/School_Overview/Campus.htm)、[S126 俯视西楼](https://cn.shsid.org/info/1661/56381.htm)、[S135 南弯道](https://www.shs.cn/info/1571/94321.htm)、[S139 运动会背景](https://cn.shsid.org/info/1671/57651.htm) | 西楼 A 旁红瓦折面、跑道西南浅黄长楼的窗列和外机。红顶楼与 A 翼的分界、窗数、入口均为推算。校外[龙川北路新宿舍](https://www.shs.cn/info/1571/111531.htm)位于另一地块 |
 
 ## 体育馆与十处建筑的影像校核
 

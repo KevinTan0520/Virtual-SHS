@@ -1,6 +1,6 @@
 import { campus, bounds } from './geo.js';
 import { C, stone } from './materials.js';
-import { block, hip, canopy, roofDeck } from './architecture.js';
+import { block, hip, canopy } from './architecture.js';
 import { dining, diningAccess } from './dining.js';
 import { longmen, longmenAccess } from './longmen.js';
 import { office } from './office.js';
@@ -23,9 +23,19 @@ import { media } from './culture.js';
 import { art } from './art.js';
 import { music } from './music.js';
 import { yifu } from './modern.js';
+import { dormitory, dormitoryIDs } from './dormitories.js';
+import { activity, annex, lakeside, guestHouse, trackHousing } from './residences.js';
 
 // Entrances and open colonnades define their own walking surfaces while drawing.
 const withAccess = new Map([
+  [-16439316, yifu],
+  ...dormitoryIDs.map((id) => [id, dormitory]),
+  [1206310583, activity],
+  [1202284679, annex],
+  [377203968, lakeside],
+  [377203969, lakeside],
+  [377203970, guestHouse],
+  [1284115121, trackHousing],
   [368388947, gym],
   [368388944, tennis],
   [368388942, natatorium],
@@ -44,11 +54,9 @@ const withAccess = new Map([
 const bespoke = new Map([
   [368388943, dining],
   [368378798, longmen],
-  [-16439316, yifu],
   [1284115123, badminton],
   ...[4, 5, 6, 7, 8].map((n) => [1284115120 + n, westWing]),
 ]);
-const dormitories = new Set([960668927, 960668928, 1202230007, 1202230008, 1202230009, 1202230010]);
 const names = {
   368378798: '龙门楼',
   368379409: '念慈楼',
@@ -74,24 +82,10 @@ const names = {
   [-16439649]: '中兴楼',
 };
 export function nameFor(d) {
-  return names[d.id] || (dormitories.has(d.id) && d.name.length === 2 ? '学生宿舍 ' + d.name : d.name);
+  return names[d.id] || (dormitoryIDs.includes(d.id) && d.name.length === 2 ? '学生宿舍 ' + d.name : d.name);
 }
 function ancillary(g, d) {
   const b = bounds(d.p);
-  if (dormitories.has(d.id)) {
-    block(g, d, { style: 'dorm', floors: 4, h: 13.26, deck: 0xa7a498, doorSide: 's', top: false });
-    block(g, d, {
-      style: 'modern',
-      floors: 1,
-      h: 3.53,
-      base: 13.27,
-      wall: 0x9f4641,
-      deck: 0x85867e,
-      doorSide: null,
-    });
-    if (d.id === 1202230010) roofDeck(g, -170, -139, 9.51, 1.97, 16.9, 0, 4);
-    return;
-  }
   switch (d.id) {
     case 368378801:
       block(g, d, { style: 'modern', floors: 2, h: 8.74, doorSide: 'w', wall: stone(0xdcdacf) });
@@ -111,15 +105,6 @@ function ancillary(g, d) {
     case 1019979777:
       block(g, d, { floors: 3, h: 11.32, style: 'stucco', top: false, doorSide: 'e' });
       hip(g, b.x, b.z, 16.2, 66.79, 11.35, 3.67);
-      break;
-    case 377203968:
-    case 377203969:
-      block(g, d, { floors: 3, style: 'stucco', doorSide: 's', top: false });
-      hip(g, b.x, b.z, 14.61, 11.84, 11.45, 2.79);
-      break;
-    case 377203970:
-    case 1284115121:
-      block(g, d, { floors: 5, style: 'school', h: 17.6, doorSide: 's', roofExtras: true });
       break;
     case 1324963595:
       for (let i = 0; i < 7; i++)

@@ -5,7 +5,7 @@ import bpy
 
 scene=bpy.context.scene
 assert scene.name=='上海中学 · 徐汇校区'
-assert len(bpy.data.cameras)==42
+assert len(bpy.data.cameras)==46
 assert any(c.name.endswith('· 影视媒体中心') for c in scene.objects if c.type=='CAMERA')
 assert scene.camera.name.endswith('全校总览')
 assert len(scene.collection.children)==9
@@ -13,6 +13,27 @@ assert scene.unit_settings.scale_length==1
 assert any(c.name.endswith('· 西楼平台') for c in scene.objects if c.type=='CAMERA')
 assert any(c.name.endswith('· 九曲桥') for c in scene.objects if c.type=='CAMERA')
 assert any(c.name.endswith('· 体育连廊') for c in scene.objects if c.type=='CAMERA')
+for name in ('逸夫楼','学生宿舍','学生宿舍 3 号楼','湖畔宿舍','教师公寓楼','外教宿舍'):
+    assert any(c.name.endswith('· '+name) for c in scene.objects if c.type=='CAMERA'), name
+for name, identifier in (
+    ('逸夫楼',-16439316), ('学生宿舍 1A',1202230009), ('学生宿舍 1B',1202230008),
+    ('学生宿舍 1C',1202230007), ('学生宿舍 1D',1202230010),
+    ('学生宿舍楼2',960668927), ('学生宿舍楼3',960668928),
+    ('外教宿舍楼4',377203968), ('外教宿舍楼5',377203969),
+    ('宿舍区活动室',1206310583), ('宿舍区附楼',1202284679),
+    ('教师公寓楼',377203970), ('外教宿舍',1284115121),
+):
+    obj=scene.objects[name]
+    assert str(obj['id'])==str(identifier) and obj.type=='MESH',name
+    assert {'窗玻璃','金属','墙体与地面'}<={m.name for m in obj.data.materials},name
+    assert len(obj.data.polygons)>1200,name
+    if name=='逸夫楼':
+        assert 25 < obj.dimensions.z < 27
+    elif name.startswith('宿舍区'):
+        assert 3 < obj.dimensions.z < 5
+    else:
+        assert 16 < obj.dimensions.z < 22,name
+    print('Housing / laboratory',name,len(obj.data.polygons),'faces')
 assert 12 < scene.objects['羽毛球馆'].dimensions.z < 13
 assert not any('长椅' in o.name for o in scene.objects)
 assert 23 < scene.objects['九曲桥与中兴亭'].dimensions.x < 27

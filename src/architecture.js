@@ -191,7 +191,6 @@ const sets = {
   stucco: [stone(0xf5d397), stone(0xece3cf), C.teal, 0x4f5b56, C.tile],
   red: [C.red, 0xf3e5c6, C.teal, C.ivory, C.tile],
   modern: [C.ivory, C.concrete, C.teal, 0x4e6365, C.roof],
-  dorm: [C.cream, C.ivory, C.sky, 0x536564, 0x9f483a],
   service: [stone(0xddd4bc), 0xb1a898, C.pane, 0x687471, C.roof],
   sport: [stone(0xebe6d2), C.ivory, C.pane, 0x959fa0, C.roof],
 };
@@ -200,25 +199,14 @@ export function facadeRow(g, w, h, floors, style, opts = {}) {
   const [wall, piers, pane, frames] = sets[style];
   const fh = h / floors;
   const n =
-    opts.count ??
-    Math.max(
-      1,
-      Math.round((w - 0.35) / (opts.pitch ?? (style === 'dorm' ? 4.25 : style === 'modern' ? 4.65 : 3.88))),
-    );
+    opts.count ?? Math.max(1, Math.round((w - 0.35) / (opts.pitch ?? (style === 'modern' ? 4.65 : 3.88))));
   const gap = (w - 0.38) / n,
     ww = Math.min(
       gap * (style === 'stucco' || style === 'red' ? 0.51 : style === 'modern' ? 0.87 : 0.72),
       5.25,
     );
   if (ww < 0.78) return;
-  if (style === 'dorm') {
-    for (let i = 0; i <= n; i++) g.box(piers, (i - n / 2) * gap, 0, 0.42, 0.29, h, 0.94);
-    for (let j = 0; j < floors; j++) {
-      g.box(C.ivory, 0, fh * j, 0.44, w, 0.24, 1.18);
-      g.box(0xe3dac8, 0, fh * j + 0.14, 1.02, w, 0.62, 0.12);
-      for (const r of [0.84, 1.04]) g.box(0x8b928b, 0, fh * j + r, 1.02, w, 0.055, 0.065);
-    }
-  } else if (style !== 'service') {
+  if (style !== 'service') {
     const interval = style === 'stucco' ? 2 : 1;
     for (let i = 0; i <= n; i += interval)
       g.box(
@@ -245,7 +233,7 @@ export function facadeRow(g, w, h, floors, style, opts = {}) {
         glass: tint(pane, 0.83 + 0.036 * glow),
         bars: cols,
         transom: high ? 0 : 0.7,
-        sill: !['dorm', 'sport', 'service'].includes(style),
+        sill: !['sport', 'service'].includes(style),
         sillColor: piers,
       });
     }

@@ -2,6 +2,7 @@ import { campus, bounds, inside, within, near, random, TAU, along, dist, rect, m
 import { M, pigment, leaf, tint } from './materials.js';
 import { ground, FLOWER, PIER } from './terrain.js';
 import { westPath } from './lake-bridge.js';
+import { dormHedges, onApproach } from './residential-site.js';
 
 const bark = pigment(M.BARK, 0x66503c);
 const species = {
@@ -210,6 +211,9 @@ export function plants(model) {
   const atrium = campus.buildings.find((d) => d.id === -16439649).holes[0];
   const clear = (x, z, r) =>
     !inside(x, z, atrium) &&
+    !onApproach(x, z, r) &&
+    !(x > 77.63 && x < 93.86 && z > 23.67 && z < 40.31) &&
+    !(x > 110 && x < 141 && z > 39.3 && z < 55.1) &&
     !(x > 65.2 && x < 68.7 && z > 26.7 && z < 30.1) && // Xianmian north steps
     !entries.some((o) => x >= o.l - r && x <= o.r + r && z >= o.t - r && z <= o.b + r && within(x, z, o, r));
   const reserved = (x, z) =>
@@ -725,6 +729,17 @@ export function plants(model) {
   }
   model.repeat('pool-palms', '泳馆临湖棕榈', 'flora', palm, palms);
   model.add('hedges', '绿篱与树池', 'flora', (g) => {
+    dormHedges(g);
+    for (const [x, z, size] of [
+      [90.43, 23.68, 1.06],
+      [93.27, 22, 0.81],
+      [96.72, 18.53, 0.95],
+      [90.47, 41.87, 1.09],
+      [92.99, 43.02, 0.9],
+      [92.39, 51.96, 0.88],
+    ]) {
+      g.ellipsoid(leaf(0x82443b), x, size * 0.45, z, 1.21 * size, size * 0.91, size, 10, 6);
+    }
     const paving = [...ground.squares, ...ground.parking].map(([p, ...holes]) => ({ p, holes }));
     for (const t of model.trees) {
       if (!paving.some((d) => within(t.x, t.z, d))) continue;

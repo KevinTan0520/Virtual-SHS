@@ -3,12 +3,15 @@ import { campus, circle, area, bounds, inside, rect, random, eachEdge, TAU } fro
 import { C, M, grass, pigment, stone, tint, leaf } from './materials.js';
 import { inscription } from './architecture.js';
 import { bridgeHeight, columnHalf, lakeBridge, pavilionCenter, pavilionAngle } from './lake-bridge.js';
+import { apron } from './yifu-plan.js';
+import { housingPaths } from './residential-site.js';
 export { ground };
 export const WATER_LEVEL = -0.61;
 export { PIER } from './lake-bridge.js';
 export const FLOWER = [-0.19, 56.7];
 
 export function landscape(model) {
+  housingPaths(model);
   model.add(
     'base',
     '地基与轮廓',
@@ -41,6 +44,17 @@ export function landscape(model) {
       { cast: false },
     );
   }
+  model.add(
+    'yifu-apron',
+    '逸夫楼西门铺地',
+    'terrain',
+    (g) => {
+      g.prism(C.warm, apron, 0.034, 0.065, [], C.brick);
+      g.strip(stone(0xc2b5a3), apron.slice(1, -1), 0.101, 0.165);
+      g.box(C.brick, 91.26, 0.028, 56.03, 5.47, 0.059, 3.78);
+    },
+    { cast: false },
+  );
   model.add(
     'engineering-apron',
     '工程楼门前铺地',

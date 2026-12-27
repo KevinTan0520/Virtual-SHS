@@ -3,6 +3,7 @@ import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync } from 'node:fs';
+import { allPlaces } from '../src/places.js';
 
 const url = new URL('../index.html', import.meta.url).href;
 const out = fileURLToPath(new URL('../docs/views/', import.meta.url));
@@ -120,7 +121,7 @@ async function run(page, touch) {
   assert.equal(await title(), '全校总览');
   if (!touch) await shot(page, 'campus');
   await click('#mini');
-  assert.equal(await page.locator('#results button').count(), 42);
+  assert.equal(await page.locator('#results button').count(), allPlaces.length);
   await click('[data-scale="1.3"]');
   await click('[data-scale="1"]');
   await click('#categories button:has-text("园林")');

@@ -1,6 +1,7 @@
 import { campus, clamp, inside, near, within, bounds, dist, mix, TAU } from './geo.js';
 import { axis, whole, places } from './places.js';
 import { Motion, angleDelta } from './movement.js';
+import { mappedBuilding } from './yifu-plan.js';
 
 export const onFoot = (mode) => mode === 'walk' || mode === 'bike';
 const ease = (f) => f * f * f * (10 + f * (6 * f - 15));
@@ -189,7 +190,9 @@ export class Navigation {
         .filter((d) => d.sourceId)
         .map((d) => [d.sourceId, d.p.reduce((top, v, k) => (k % 3 === 1 ? Math.max(top, v) : top), 0)]),
     );
-    this.roofs = campus.buildings.map((d) => ({ ...d, ...bounds(d.p), height: tops.get(d.id) ?? 6 }));
+    this.roofs = campus.buildings
+      .map(mappedBuilding)
+      .map((d) => ({ ...d, ...bounds(d.p), height: tops.get(d.id) ?? 6 }));
     this.aspect = 1.6;
     this.mode = 'orbit';
     this.place = axis;
@@ -245,9 +248,9 @@ export class Navigation {
     }
     if (portrait?.eye) {
       // Keep the same horizontal span on tall phones, without pulling into foliage.
-      const half = (portrait.fov * Math.PI) / 360;
+      const half = (framing.fov * Math.PI) / 360;
       const fov = (360 / Math.PI) * Math.atan(Math.tan(half) * clamp(0.46 / aspect, 0.74, 1.16));
-      return { ...sight(portrait.eye, portrait.look, fov), ground: o.level ?? 0 };
+      return { ...sight(framing.eye, framing.look, fov), ground: o.level ?? 0 };
     }
     if (o === axis && aspect < 0.8) return sight([5, 135, 246], [0, 3, -7], mode === 'fly' ? 54 : 46);
     const cfg = sight(o.eye, o.look, o.orbitFov ?? (mode === 'fly' ? 54 : 42));

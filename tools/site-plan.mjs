@@ -2,6 +2,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { campus, rect } from '../src/geo.js';
 import { ground } from '../src/terrain.js';
 import { pavilionFloor, slab } from '../src/lake-bridge.js';
+import { apron, mappedBuilding } from '../src/yifu-plan.js';
+import { approaches } from '../src/residential-site.js';
 import { createCampus } from '../src/scene.js';
 import { nameFor } from '../src/buildings.js';
 import { umbrellaPoints } from '../src/lawson.js';
@@ -189,7 +191,9 @@ for (const p of stairFootprints) shape(p, '#f4e6cc', '#b1854b', 0.39);
 dot(0, 56.7, 7.12, '#80a063');
 dot(0, 56.7, 5.75, '#d8a644');
 draw('</g><g id="buildings">');
-for (const b of campus.buildings) {
+shape(apron, '#f4e6cc');
+for (const { p } of approaches) shape(p, '#f4e6cc');
+for (const b of campus.buildings.map(mappedBuilding)) {
   const name = nameFor(b) || '附属建筑';
   const c = [368378798, 368378799, 368388940, 960668929, 960668931].includes(b.id)
     ? historic

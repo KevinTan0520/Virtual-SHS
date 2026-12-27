@@ -6,6 +6,8 @@ import { icon, placeIcon } from './icons.js';
 import { umbrellaPoints } from './lawson.js';
 import { eastField, mapFutsal } from './futsal.js';
 import { pavilionFloor, slab } from './lake-bridge.js';
+import { apron, mappedBuilding } from './yifu-plan.js';
+import { approaches } from './residential-site.js';
 import {
   podium,
   lightwells,
@@ -18,6 +20,7 @@ import {
 } from './west-plan.js';
 
 const $ = (s) => document.querySelector(s);
+const outlines = campus.buildings.map(mappedBuilding);
 const colors = { 教学: '#205b4e', 文体: '#984f38', 园林: '#247073', 生活: '#676043', 校门: '#735533' };
 const path = (ctx, p) => {
   ctx.moveTo(p[0][0], p[0][1]);
@@ -156,7 +159,9 @@ export function baseMap(ctx, trees, mini = false) {
   const landmarks = new Set([
     368378798, 368378799, 960668929, 960668931, 368388940, 960668935, 960668933, 1019979777,
   ]);
-  for (const b of campus.buildings) {
+  fill(apron, '#fffbef');
+  for (const { p } of approaches) fill(p, '#fcfcf4');
+  for (const b of outlines) {
     if (b.id === 1284115122 || b.id === 1284115123) continue;
     ctx.save();
     ctx.translate(1.6, 2.15);
@@ -609,7 +614,7 @@ export function directory(nav, model, { visit, choose, interrupt }) {
     const obj =
       inside(x, z, slab) || inside(x, z, pavilionFloor)
         ? 'lake-bridge'
-        : [...campus.buildings, ...campus.lakes, ...campus.grounds].find((f) => within(x, z, f))?.id;
+        : [...outlines, ...campus.lakes, ...campus.grounds].find((f) => within(x, z, f))?.id;
     const place = byMesh.get(String(obj));
     if (place) {
       go(place);

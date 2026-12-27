@@ -87,7 +87,9 @@ blender --background --disable-autoexec model/Virtual-SHS.blend --python-exit-co
 | [src/exterior.js](../src/exterior.js)、[src/architecture.js](../src/architecture.js) | 六栋建筑采用的深窗洞、玻璃门、立体题字、踏步和平台。调整后可运行 [tools/east.test.mjs](../tools/east.test.mjs) 校核可见玻璃、挑檐开孔、楼梯净空及 21 条往返路线 |
 | [src/heritage.js](../src/heritage.js)、[src/auditorium-front.js](../src/auditorium-front.js) | 大礼堂坡屋面、舞台和南门。弧形矮墙、折线几何纹和木门在南门局部坐标中建模 |
 | [src/culture.js](../src/culture.js)、[src/music.js](../src/music.js)、[src/art.js](../src/art.js) | 影视媒体中心东侧砖牌，音乐戏剧中心门廊和音符标识，美术中心木门与屋面。前两处共用石窗套、菱形饰板和壁柱 |
-| [src/modern.js](../src/modern.js) | 逸夫楼的弧形翼和圆顶 |
+| [src/modern.js](../src/modern.js)、[西门与圆顶](../src/yifu-front.js) | 逸夫楼低翼、实验楼窗带和天井。入口局部正 X 指向南，正 Z 指向西。[入口与弧翼平面](../src/yifu-plan.js)供楼体、网页地图、镜头避让和总图共用，保留原底图用于面积统计 |
+| [学生宿舍](../src/dormitories.js)、[门窗与外廊](../src/dorm-detail.js)、[斜屋面](../src/dorm-roof.js) | 每栋以底图边序指定外廊、窗墙、共墙和门位。1A、2 号楼先合并共线点或划出连桥。坡面与顶板共用退距，外廊后墙另向内退。修改底图顶点后需复核这些边号 |
+| [湖畔与西区住宅](../src/residences.js)、[院路与绿篱](../src/residential-site.js) | 湖边短楼、活动室、附楼和西区两栋住宅。按 [17 处入口及外观测试](../tools/residences.test.mjs)核对台阶、外廊开口、门头和模型导出。参考[素材缺口与方位图](residences.md) |
 | [src/west.js](../src/west.js)、[src/west-gallery.js](../src/west-gallery.js) | 西楼 A–E 翼、悬挑端部、屋顶花园、折梯剖面与玻璃连廊 |
 | [src/west-plan.js](../src/west-plan.js)、[src/west-terrace.js](../src/west-terrace.js) | 平台边线、下沉开口、五处外梯与柱网。三维场景、地图、通行测试共用平台与楼梯坐标。体育连廊的栏杆开口由两端的梯宽和梯顶位置决定 |
 | [src/west-sports.js](../src/west-sports.js)、[src/west-detail.js](../src/west-detail.js) | 羽毛球馆及屋顶草坪、网球中心拱顶、栏板、格窗和种植池。屋面以 `west-plan.js` 中的 `roofOutline`、`roofLawn`、`roofCanopy` 和 `roofPlanting` 为准 |
