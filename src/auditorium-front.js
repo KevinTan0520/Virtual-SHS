@@ -1,6 +1,6 @@
 // The 1930s south front faces down the school axis. All depths are measured
 // from the wall behind the doors. The upper frieze and canopy are separate.
-import { C, stone, metal, glass } from './materials.js';
+import { stone, metal, glass } from './materials.js';
 import { relief } from './longmen-detail.js';
 import { barrier, downlight, lights, plan } from './exterior.js';
 import { rect } from './geo.js';
@@ -69,16 +69,6 @@ function steps(g, model) {
     );
     barrier(g, model, s * x, z + 0.19, 0.57, 0.47);
   }
-  g.flat(
-    C.path,
-    [
-      [-7.86, 6.26],
-      [7.86, 6.26],
-      [5.57, 8.16],
-      [-5.57, 8.16],
-    ],
-    0.088,
-  );
 }
 
 function woodDoors(g) {

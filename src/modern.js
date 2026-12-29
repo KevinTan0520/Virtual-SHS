@@ -254,7 +254,6 @@ function laboratories(g, d, model) {
     stoop(g, model, 2.683, 0, 1.199, 0.362, 2, 0.332, true);
     barrier(g, model, 0, 0.198, 2.54, 0.402);
   });
-  g.flat(C.path, court, 0.089);
   g.line(trim, court, 0.092, 0.71, 0.128, true);
   roofDeck(g, 125.81, 61.59, 10.39, 2.31, high, 0.019, 5);
   roofDeck(g, 147.75, 35.42, 6.74, 2.22, high);

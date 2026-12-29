@@ -75,9 +75,11 @@ blender --background --disable-autoexec model/Virtual-SHS.blend --python-exit-co
 | 位置 | 编辑内容 |
 | --- | --- |
 | [data/campus.json](../data/campus.json) | 校界、建筑、道路、湖面、场地与周边街坊的平面快照 |
-| [tools/plan.mjs](../tools/plan.mjs) | 路宽、补绘小径、广场和多边形裁切。地面更新后运行完整构建 |
+| [道路及入口](../tools/roads.mjs)、[共同尺寸](../src/paving.js) | 按底图要素编号合并路线、调整路宽、连接门前广场。与建筑共用门柱、转角、花坛和台阶的定位参数 |
+| [地面裁切](../tools/plan.mjs)、[路径与接缝](../tools/paving-geometry.mjs) | 主路、广场、步道和停车区分开裁切。只在草坪边界生成缘石。用 `npm run build` 同步[地面数据](../data/ground.json)、网页、GLB、[总图](../tools/site-plan.mjs)和[补拍方位图](../tools/residence-plan.mjs) |
+| [道路验证](../tools/roads.test.mjs) | 用 `node --test tools/roads.test.mjs` 检查覆盖、连通、建筑穿插、三角面、标线、灯位、绿篱和出入口通行 |
 | [src/terrain.js](../src/terrain.js) | 地形、湖岸、亭顶、花坛和地面高度 |
-| [src/lake-bridge.js](../src/lake-bridge.js) | 九曲桥和中兴亭。桥面边线、石栏和碰撞面共用折点，西岸步道单独铺地，岸边木栏在桥头和亭边收口 |
+| [src/lake-bridge.js](../src/lake-bridge.js) | 九曲桥和中兴亭。桥面边线、石栏和碰撞面共用折点，西岸步道接入整校铺地，岸边木栏在桥头和亭边收口 |
 | [src/longmen.js](../src/longmen.js) | 龙门楼窗列、北门、侧门和通行范围。[门廊与女儿墙](../src/longmen-front.js)、[立体题字](../src/longmen-sign.js)、[门窗与踏步](../src/longmen-detail.js)、[屋面](../src/longmen-roof.js)按部位分开维护 |
 | [src/zhentao.js](../src/zhentao.js) | 甄陶楼南面、西面及退台轮廓。[入口与转角](../src/zhentao-entry.js)、[内院和侧门](../src/zhentao-court.js)、[屋顶花园](../src/zhentao-roof.js)共用[开间和楼层标高](../src/zhentao-detail.js) |
 | [src/office.js](../src/office.js)、[src/engineering.js](../src/engineering.js) | 办公楼西门、成对窄窗、门楼和金属窗花，工程楼门檐、错层窄窗和设备。两栋均用[带小山墙的坡顶](../src/tiled-roof.js) |
@@ -89,7 +91,7 @@ blender --background --disable-autoexec model/Virtual-SHS.blend --python-exit-co
 | [src/culture.js](../src/culture.js)、[src/music.js](../src/music.js)、[src/art.js](../src/art.js) | 影视媒体中心东侧砖牌，音乐戏剧中心门廊和音符标识，美术中心木门与屋面。前两处共用石窗套、菱形饰板和壁柱 |
 | [src/modern.js](../src/modern.js)、[西门与圆顶](../src/yifu-front.js)、[立面构件](../src/yifu-skin.js) | 入口局部正 X 指向南，正 Z 指向西。四柱位置、三级踏步和南侧坡道用[立面与场地平面](../src/yifu-plan.js)定位。圆顶、楼梯间和门楣后的三个高窗分开建模 |
 | [东南弧窗](../src/yifu-curve.js)、[平面采样](../src/yifu-plan.js) | 东南转角沿弧长划分五个开间。修改开间时同步调整首层退距、柱子碰撞、花池、外侧步道和窗格。天井保留原底图内环 |
-| [学生宿舍](../src/dormitories.js)、[门窗与外廊](../src/dorm-detail.js)、[斜屋面](../src/dorm-roof.js) | 每栋以底图边序指定外廊、窗墙、共墙和门位。1A、2 号楼先合并共线点或划出连桥。坡面与顶板共用退距，外廊后墙另向内退。修改底图顶点后需复核这些边号 |
+| [学生宿舍](../src/dormitories.js)、[门窗与外廊](../src/dorm-detail.js)、[斜屋面](../src/dorm-roof.js) | 每栋以底图边序指定外廊、窗墙、共墙和门位。1A、2 号楼先合并共线点。1A、1B 和 1D 的外角由相邻檐口共同确定斜脊。坡面与顶板共用退距，外廊后墙另向内退。修改底图顶点后需复核这些边号 |
 | [门廊与格栅](../src/dorm-porch.js)、[湖边阳台](../src/lake-balconies.js)、[红砖附楼](../src/brick-annex.js) | 1D 与 3 号楼分别设定雨篷截面、踏步和门旁设施。湖畔东栋用弧线围合栏墙与上檐。附楼的东面折角、双门和共用平台共用局部坐标 |
 | [住宅与低楼](../src/residences.js)、[院路与绿篱](../src/residential-site.js) | 楼体、镜头和地图共用逸夫楼与附楼的修正轮廓，面积统计沿用底图。运行[外观与通行测试](../tools/residences.test.mjs)检查门窗遮挡、坡道、双门平台和楼间小路 |
 | [实拍方位](../src/site-views.js) | 依[方位图](residence-angles.svg)编排。用 `?view=survey-1` 到 `?view=survey-9` 定位。常规地点见 GLB 的 `extras.views`，九个补拍机位在 `extras.siteViews`。Blender 里按「方位」搜索相机，方位 8 建议使用 9∶16 画幅，其他为 16∶9 |

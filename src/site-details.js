@@ -1,6 +1,6 @@
 import { TAU, campus, eachEdge, along, random, lerp, dist, inside, within, near } from './geo.js';
 import { C, tint, metal } from './materials.js';
-import { WATER_LEVEL, PIER } from './terrain.js';
+import { WATER_LEVEL, PIER, onRoute } from './terrain.js';
 import { shoreRail, westPath } from './lake-bridge.js';
 import { inscription } from './architecture.js';
 
@@ -84,6 +84,7 @@ export function details(model) {
   const lamps = [],
     banners = [];
   const nearObstacle = (x, z) =>
+    onRoute(x, z, 0.49) ||
     model.obstacles.some((o) => within(x, z, o, 0.36)) ||
     model.floors.some((f) => f.footprint && within(x, z, f, 0.36)) ||
     model.trees.some((t) => Math.hypot(t.x - x, t.z - z) < 1.56) ||
@@ -140,9 +141,9 @@ export function details(model) {
   }
   row(
     [
-      [69.15, 7],
-      [70.13, -129],
-      [73.35, -206],
+      [67.11, 7],
+      [69.13, -129],
+      [71.12, -206],
     ],
     21.03,
     banners,
@@ -151,7 +152,7 @@ export function details(model) {
   );
   row(
     [
-      [73.62, -219.53],
+      [71.61, -219.93],
       [-114.56, -224.41],
     ],
     19.64,
@@ -159,8 +160,8 @@ export function details(model) {
   );
   row(
     [
-      [-123.58, -190.68],
-      [-126.52, 95],
+      [-123.22, -190.68],
+      [-126.46, 95],
     ],
     20.62,
     lamps,
@@ -175,15 +176,15 @@ export function details(model) {
   );
   row(
     [
-      [-63.49, 42.12],
-      [-61.5, 71.6],
+      [-63.92, 47.72],
+      [-63.17, 76.1],
     ],
     14.37,
     lamps,
   );
   row(
     [
-      [-252.95, -190.31],
+      [-250.31, -190.31],
       [-136.76, -190.29],
     ],
     20.83,
@@ -191,16 +192,16 @@ export function details(model) {
   );
   row(
     [
-      [49.08, -39.86],
-      [-93.45, -33.01],
+      [46.19, -40.78],
+      [-93.45, -35.82],
     ],
     16,
     lamps,
   );
   row(
     [
-      [-283.41, -162.03],
-      [-357.44, -162.37],
+      [-283.41, -159.64],
+      [-357.44, -160.17],
     ],
     18.4,
     lamps,
@@ -225,7 +226,7 @@ export function details(model) {
             [117, z],
             [127.51, z - 3.16],
           ],
-          0.086,
+          0.091,
           0.109,
         );
         g.strip(
@@ -234,7 +235,7 @@ export function details(model) {
             [142.6 + (z + 112) * 0.094, z],
             [131.41 + (z + 112) * 0.094, z - 3.16],
           ],
-          0.086,
+          0.091,
           0.109,
         );
       }
@@ -244,7 +245,7 @@ export function details(model) {
           [117, -112],
           [117, -51.38],
         ],
-        0.086,
+        0.091,
         0.11,
       );
       g.strip(
@@ -253,7 +254,7 @@ export function details(model) {
           [142.6, -112],
           [148.29, -51.38],
         ],
-        0.086,
+        0.091,
         0.11,
       );
       for (let j = 0; j < 12; j++)
@@ -263,7 +264,7 @@ export function details(model) {
             [60, -283 + j * 2.74],
             [65.13, -283 + j * 2.74],
           ],
-          0.082,
+          0.091,
           0.112,
         );
       for (let i = 0; i <= 11; i++)
@@ -273,7 +274,7 @@ export function details(model) {
             [-264 + i * 2.65, -205],
             [-264 + i * 2.65, -199.86],
           ],
-          0.082,
+          0.091,
           0.112,
         );
     },

@@ -1,6 +1,6 @@
 import { C, metal, glass, stone, tint } from './materials.js';
 import { rect, dist, direction, lerp } from './geo.js';
-import { barrier, bay, downlight, entryGlass, lights, plan, stoop } from './exterior.js';
+import { barrier, bay, downlight, entryGlass, lights, stoop } from './exterior.js';
 import { inscription } from './architecture.js';
 
 const bone = stone(0xe8e4d8),
@@ -12,6 +12,20 @@ const rail = metal(0x909492),
 const front = -26.8,
   back = -31.52,
   mid = -277.47;
+
+// Green hardstanding runs from the recessed steps to the sports court.
+export const gymCourt = [
+  [-6.02, 0.35],
+  [5.874, 0.35],
+  [6.322, 1.41],
+  [10.93, 1.41],
+  [10.93, 8.08],
+  [6.01, 8.08],
+  [6.01, 15.41],
+  [-11.64, 15.41],
+  [-11.64, 5.01],
+  [-6.02, 5.01],
+].map(([x, z]) => [mid + x, front + z]);
 
 function blade(g, model) {
   // Four square holes in the west blade. Split the slab both ways so light
@@ -34,22 +48,6 @@ function blade(g, model) {
 
 function entry(g, model, wall) {
   g.frame(mid, front, 0, () => {
-    // The green playing surface meets the front steps and clears the trees
-    // on the direct line from the courts to the recessed entrance.
-    const court = [
-      [-6.02, 0.35],
-      [5.874, 0.35],
-      [6.322, 1.41],
-      [10.93, 1.41],
-      [10.93, 8.08],
-      [6.01, 8.08],
-      [6.01, 15.41],
-      [-11.64, 15.41],
-      [-11.64, 5.01],
-      [-6.02, 5.01],
-    ];
-    g.flat(0x608876, court, 0.093);
-    model.floors.push({ p: plan(g, court), y: 0.093 });
     stoop(g, model, 9.08, -4.76, 0.35, 0.56, 3, 0.414, false, stone(0xbdb8aa));
     g.box(0xa9a69d, 0, 0.091, 1.51, 8.8, 0.012, 0.22);
     for (let i = -3; i <= 3; i++) g.box(0x4f5657, 0, 0.102, 1.51 + 0.03 * i, 8.77, 0.008, 0.013);

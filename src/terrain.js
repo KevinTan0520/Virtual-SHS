@@ -1,34 +1,71 @@
 import ground from '../data/ground.json' with { type: 'json' };
-import { campus, circle, area, bounds, inside, rect, random, eachEdge, TAU } from './geo.js';
+import {
+  campus,
+  circle,
+  area,
+  direction,
+  lerp,
+  bounds,
+  inside,
+  within,
+  rect,
+  random,
+  eachEdge,
+  TAU,
+} from './geo.js';
 import { C, M, grass, pigment, stone, tint, leaf } from './materials.js';
 import { inscription } from './architecture.js';
 import { bridgeHeight, columnHalf, lakeBridge, pavilionCenter, pavilionAngle } from './lake-bridge.js';
-import { apron } from './yifu-plan.js';
-import { housingPaths } from './residential-site.js';
+import { brickTone, crossings, flowerCentre, pavingLevel } from './paving.js';
+import { residentialDetails } from './residential-site.js';
 export { ground };
 export const WATER_LEVEL = -0.61;
 export { PIER } from './lake-bridge.js';
-export const FLOWER = [-0.19, 56.7];
+export const FLOWER = flowerCentre;
+
+// Shared clearance for trees, understory, lamp bases and banner posts.
+// Plazas can still hold trees in individual stone surrounds.
+const routes = [...ground.roads, ...ground.foot, ...ground.parking, ...ground.court].map(([p, ...holes]) => ({
+  p,
+  holes,
+  ...bounds(p),
+}));
+export function onRoute(x, z, margin = 0) {
+  return routes.some(
+    (r) =>
+      x >= r.l - margin &&
+      x <= r.r + margin &&
+      z >= r.t - margin &&
+      z <= r.b + margin &&
+      within(x, z, r, margin),
+  );
+}
+
+// Triangulate at the precision used by WebGL and glTF. Collinear points
+// shared by a crossing and a long lane can otherwise flip at export.
+const meshRing = (p) => p.map(([x, z]) => [Math.fround(x), Math.fround(z)]);
 
 export function landscape(model) {
-  housingPaths(model);
+  residentialDetails(model);
   model.add(
     'base',
     '地基与轮廓',
     'terrain',
     (g) => {
-      g.walls(0xc3bca7, campus.boundary, -2.35, 2.38);
+      g.walls(0xc3bca7, campus.boundary, -2.35, 2.386);
       g.flat(0xbab09b, campus.boundary, -2.35, [], true);
       g.line(0xb6ab93, campus.boundary, -1.86, 0.14, 0.23, true);
     },
     { cast: false },
   );
-  for (const [key, name, c, y] of [
+  for (const [key, name, c, y = pavingLevel] of [
     ['lawn', '草地与林下', C.grass, 0.036],
-    ['parking', '硬质场地', C.asphalt, 0.051],
-    ['squares', '广场与庭院', C.path, 0.058],
-    ['foot', '园路与步道', pigment(M.TILE, 0xdbbda0), 0.069],
-    ['roads', '校园道路', C.brick, 0.08],
+    ['parking', '硬质场地', C.asphalt],
+    ['court', '体育馆前场', 0x608876],
+    ['squares', '广场与庭院', pigment(M.TILE, 0xd5c6b0)],
+    ['foot', '园路与步道', pigment(M.TILE, 0xd4bea6)],
+    ['roads', '校园道路', pigment(M.TILE, brickTone)],
+    ['curbs', '草坪缘石', stone(0xb3a899)],
   ]) {
     model.add(
       key,
@@ -36,84 +73,28 @@ export function landscape(model) {
       'terrain',
       (g) => {
         for (const [p, ...holes] of ground[key]) {
-          g.flat(c, p, y, holes);
-          if (key !== 'lawn')
-            for (const ring of [p, ...holes]) g.walls(tint(c, 0.86), ring, -0.002, y + 0.002, ring !== p);
+          g.flat(c, meshRing(p), y, holes.map(meshRing));
+          // All paving shares a datum. Only the garden edge has a riser.
+          if (key === 'curbs')
+            for (const ring of [p, ...holes]) g.walls(0x9d9384, ring, 0.031, pavingLevel - 0.031, ring !== p);
         }
       },
       { cast: false },
     );
   }
   model.add(
-    'yifu-apron',
-    '逸夫楼西门铺地',
-    'terrain',
-    (g) => {
-      g.prism(C.warm, apron, 0.034, 0.065, [], C.brick);
-      g.strip(stone(0xc2b5a3), apron.slice(1, -1), 0.101, 0.165);
-      g.box(C.brick, 91.26, 0.028, 56.03, 5.47, 0.059, 3.78);
-    },
-    { cast: false },
-  );
-  model.add(
-    'engineering-apron',
-    '工程楼门前铺地',
-    'terrain',
-    (g) => {
-      // The surveyed path turns north of the doorway. A short flush apron
-      // joins the actual west stair to the parallel path beside the lawn.
-      const slab = rect(79.57, -89.952, 84.58, -85.397);
-      g.prism(C.grey, slab, 0.032, 0.055, [], pigment(M.TILE, 0xc69780));
-      for (const z of [-89.902, -85.447]) g.box(C.warm, 82.075, 0.083, z, 5.011, 0.009, 0.098);
-    },
-    { cast: false },
-  );
-  model.add(
-    'curbs',
-    '缘石与斑马线',
+    'crossings',
+    '人行横道',
     'site',
     (g) => {
-      for (const p of ground.roads[0]) g.strip(0xc5b49c, p, 0.091, 0.224, true);
-      for (const ring of ground.lawn)
-        for (const p of ring) {
-          if (Math.abs(area(p)) < 24) continue;
-          g.strip(0xb3a68d, p, 0.081, 0.125, true);
-        }
-      for (const [x, z, angle, l] of [
-        [-0.81, 75, 0, 9],
-        [0, 37, 0, 7.3],
-        [18.8, 56.03, Math.PI / 2, 6.37],
-        [73.5, -109, 0.02, 6],
-        [73.5, -41, 0.02, 6],
-        [-129, -37, 0, 5.83],
-        [-146, -24.63, Math.PI / 2, 4.92],
-      ]) {
-        g.frame(x, z, angle, () => {
-          const n = Math.round(l / 0.72);
-          for (let i = 0; i < n; i++)
-            g.flat(0xe5d9c5, rect(0.72 * (i - n / 2) + 0.14, -1.14, 0.72 * (i - n / 2) + 0.5, 1.14), 0.097);
+      for (const [a, b, t, width] of crossings) {
+        const n = Math.floor((width - 0.54) / 0.72);
+        g.frame(...lerp(a, b, t), direction(a, b) - Math.PI / 2, () => {
+          for (let i = 0; i < n; i++) {
+            const x = (i - (n - 1) / 2) * 0.72;
+            g.flat(0xeee4d1, rect(x - 0.173, -1.13, x + 0.173, 1.13), pavingLevel + 0.009);
+          }
         });
-      }
-      // Edge bands around the principal avenue and the lawn west of Longmen.
-      for (const s of [-1, 1]) {
-        g.strip(
-          0xb7846a,
-          [
-            [s * 4.06, 17],
-            [s * 4.06, 42],
-          ],
-          0.094,
-          0.25,
-        );
-        g.strip(
-          0xb7846a,
-          [
-            [s * 4.61 - 0.68, 71],
-            [s * 4.61 - 1.55, 119],
-          ],
-          0.094,
-          0.25,
-        );
       }
     },
     { cast: false },

@@ -6,13 +6,21 @@
 
 双击 **index.html**，用支持 WebGL 2 的浏览器打开。网页已内嵌模型生成程序和场地数据，单独复制这一个文件即可离线漫游。初始视角朝向龙门楼。按 **R** 看完整校区，按 **M** 打开地图，或按 **G** 输入楼名、别名或拼音。
 
+## 校园道路与宿舍转角
+
+[道路前后对照](docs/views/roads-comparison.jpg)　·　[宿舍转角前后对照](docs/views/dorm-corner-comparison.jpg)　·　[查看整校路网](docs/campus-plan.svg)
+
+从[上中路 100 号门](index.html?view=westgate&mode=walk)沿围墙走到跑道西侧，或从[音乐戏剧中心](index.html?view=music)向北看林间路。主路、步道、停车区和门前广场共用铺地边界，草坪一侧设单排缘石。按 **T** 可以隐藏树木，按 **M** 查看平面图。
+
+[宿舍内院](index.html?view=survey-4)尽头的 1A 和 1B 转角采用连续窗墙，红瓦坡面在楼角接合。首层保留高窗和外廊格栅。上层开间按相邻立面推算。
+
 ## 逸夫楼与宿舍区
 
 [九个实拍方位与逐栋说明](docs/residences.md)　·　[上版和新版对照](docs/views/residences-preview.jpg)　·　[方位图](docs/residence-angles.svg)
 
 | [方位 1 · 逸夫楼西门](index.html?view=survey-1) | [方位 4 · 宿舍内院](index.html?view=survey-4) |
 | --- | --- |
-| [![西门四柱、深色楼名和右侧坡道](docs/views/yifu-walk.jpg)](docs/views/yifu-comparison.jpg) | [![院内格栅、上层短护栏与尽头连桥](docs/views/dorms-walk.jpg)](docs/views/dorm-court-comparison.jpg) |
+| [![西门四柱、深色楼名和右侧坡道](docs/views/yifu-walk.jpg)](docs/views/yifu-comparison.jpg) | [![院内格栅、上层短护栏与尽头窗列](docs/views/dorms-walk.jpg)](docs/views/dorm-court-comparison.jpg) |
 
 按 **G** 搜索「方位」，选中一处后点底部左右箭头依次查看九个位置。也可以直接搜「方位 6」看 1D 的折面雨篷，或搜「方位 9」看红砖附楼。从[逸夫楼西门](index.html?view=yifu&mode=walk)沿正面台阶或右侧坡道走到柱廊下，按 **3** 看[天文圆顶](index.html?view=yifu&mode=fly)。按 **T** 可切换植被。
 

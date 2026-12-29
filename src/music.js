@@ -1,3 +1,4 @@
+import { musicEntrance } from './paving.js';
 import { C, stone, metal, glass, tint } from './materials.js';
 import { rect, mix } from './geo.js';
 import { block, inscription } from './architecture.js';
@@ -207,23 +208,12 @@ export function music(g, d, model) {
   const neck = rect(-18.03, -124.81, 11.39, -123.26);
   g.prism(stucco, neck, 0.03, 8.49, [], 0x6f7273);
   model.solid(neck);
-  g.frame(-3.765, -136.285, Math.PI + 0.0056, () => {
+  g.frame(...musicEntrance, () => {
     g.box(stucco, 0, 0.055, 0.062, 2 * half, 10.37, 0.33);
     g.box(stucco, 0, 8.61, -5.775, 2 * half, 1.82, 11.64);
     g.box(surround, 0, 10.425, -5.747, 2 * half + 0.286, 0.204, 11.999);
     g.box(0x77797b, 0, 10.627, -5.741, 2 * half + 0.343, 0.109, 12.03);
     // Wide paved area in front of the steps, leaving the grove on either side.
-    const court = [
-      [-14.28, 0],
-      [14.33, 0],
-      [14.33, 5.39],
-      [11.691, 9.42],
-      [6.3, 11.67],
-      [-7.87, 11.67],
-      [-13.79, 6.16],
-    ];
-    g.flat(C.path, court, 0.089);
-    model.floors.push({ p: plan(g, court), y: 0.089 });
     entranceSteps(g, model);
     for (let i = -1.5; i <= 1.5; i++) {
       const x = pitch * i;

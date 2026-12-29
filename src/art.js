@@ -1,3 +1,4 @@
+import { artEntrance } from './paving.js';
 import { C, metal, glass, stone, tint } from './materials.js';
 import { block, inscription, hip } from './architecture.js';
 import { barrier, lights, plan, stoop } from './exterior.js';
@@ -167,7 +168,7 @@ export function art(g, d, model) {
     filter: (x, z, i, w) => z < -226.54 || w < 8,
   });
   model.solid(d.p);
-  g.frame(37.15, -225.837, 0.0196, () => {
+  g.frame(...artEntrance, () => {
     // The central pair flank the porch. The outer dormers remain approximate.
     hip(g, 0.81, -8.999, 44.14, 19.788, 4.861, 4.823, tile, 8.306);
     hip(g, -23.41, -11.79, 13.022, 11.961, 4.868, 2.706, tile);
@@ -215,16 +216,6 @@ export function art(g, d, model) {
       g.box(trim, x, 4.217, 0.232, 0.226, 0.124, 0.231);
       g.beam(C.trim, [x, 4.32, 0.232], [x, 4.741, 0.89], 0.078, 6);
     }
-    const approach = [
-      [-3.4, 0],
-      [3.4, 0],
-      [3.4, 6.13],
-      [4.22, 7.22],
-      [-4.22, 7.22],
-      [-3.4, 6.13],
-    ];
-    g.flat(C.path, approach, 0.089);
-    model.floors.push({ p: plan(g, approach), y: 0.089 });
     awning(g, model);
   });
 }

@@ -3,6 +3,7 @@ import { rect, TAU, mix, transform, eachEdge, campus } from './geo.js';
 import { south, southBeds } from './south-gate.js';
 import { north, northBeds } from './north-gate.js';
 import { flowers } from './gate-detail.js';
+import { brickTone, gateRear, southGate, northGate } from './paving.js';
 
 function ironGate(g, width, h) {
   const n = Math.round(width / 0.19);
@@ -37,12 +38,19 @@ function ironGate(g, width, h) {
   }
 }
 const curb = 10.65;
-function forecourt(g, size) {
+function forecourt(g, size, [left, right, stop]) {
   const width = size * 2;
-  const rear = -4.61,
+  const rear = gateRear,
     depth = curb - rear;
   g.box(stone(0xbab2a3), 0, -1.92, (rear + curb) / 2, width, 1.963, depth);
-  g.box(pigment(M.TILE, 0xbdb7a9), 0, 0.043, (rear + curb) / 2, width, 0.047, depth);
+  // One flat top, split at the drive. Keep the gate plinth and street
+  // curb as built geometry, including the part outside the campus plot.
+  const slab = pigment(M.TILE, 0xbdb7a9);
+  g.walls(slab, rect(-size, rear, size, curb), 0.043, 0.047);
+  g.flat(slab, rect(-size, rear, left, stop), 0.09);
+  g.flat(slab, rect(right, rear, size, stop), 0.09);
+  g.flat(slab, rect(-size, stop, size, curb), 0.09);
+  g.flat(pigment(M.TILE, brickTone), rect(left, rear, right, stop), 0.09);
   for (const v of [2.39, 8.53, 10.43]) g.box(C.foundation, 0, 0.088, v, width, 0.007, 0.12);
   for (let j = -5; j <= 5; j++) g.box(C.foundation, j * 2.61, 0.09, 5.45, 0.042, 0.006, 6.076);
   for (const s of [-1, 1]) g.box(stone(0xcec8b9), s * (size - 0.096), 0.088, 6.33, 0.192, 0.046, 8.62);
@@ -70,19 +78,19 @@ function forecourt(g, size) {
 
 export function entrances(model) {
   const gates = [
-    ['south', '南门', -1.6, 123.21, 0, south, 15.2, southBeds],
-    ['north', '北门', 80, -312.72, Math.PI + 0.163, north, 18, northBeds],
+    ['south', '南门', ...southGate.frame, south, southGate.size, southBeds, southGate.lane],
+    ['north', '北门', ...northGate.frame, north, northGate.size, northBeds, northGate.lane],
     ['west', '上中路 100 号校门', -363.8, 110.6, 0, null, 6.5],
     ['east', '东门', 141.24, -124.92, -Math.PI / 2 - 0.143, null, 6.5],
     ['side', '上中路 300 号校门', -131.1, 116, 0.13, null, 4.8],
   ];
-  for (const [id, name, x, z, rot, builder, size, beds] of gates) {
+  for (const [id, name, x, z, rot, builder, size, beds, lane] of gates) {
     const local = transform(x, z, rot);
     const first = model.obstacles.length;
     model.add(id, name, 'buildings', (g) =>
       g.frame(x, z, rot, () => {
         if (builder) {
-          forecourt(g, size);
+          forecourt(g, size, lane);
           builder(g, model);
         } else {
           g.box(C.path, 0, -1.92, 4, size * 2, 1.97, 11.4);
@@ -105,7 +113,12 @@ export function entrances(model) {
       model.floors.push({ p: rect(0.45 - size, -4.34, size - 0.45, curb).map((p) => local(...p)), y: 0.09 });
     } else {
       const gap = size - 1.68;
-      for (const s of [-1, 1]) model.solid(rect(s * gap, -3.2, s * size, 3.1).map((p) => local(...p)));
+      // The smaller gates have freestanding posts, not gatehouses. The
+      // pavement passes behind them, notably between the track and No. 100.
+      for (const s of [-1, 1]) {
+        const u = s * (size - 1);
+        model.solid(rect(u - 0.54, -0.655, u + 0.54, 0.655).map((p) => local(...p)));
+      }
       model.floors.push({ p: rect(-gap, -4, gap, 9.4).map((p) => local(...p)), y: 0.09 });
     }
   }

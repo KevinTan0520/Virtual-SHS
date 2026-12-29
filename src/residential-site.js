@@ -1,7 +1,7 @@
-// Short links from surveyed paths to the modelled doorways. Trim vegetation
-// after sampling so that adding a landing doesn't move trees elsewhere.
-import { byID, direction, dist, lerp, rect, within, transform } from './geo.js';
-import { C, M, pigment, leaf, metal, stone, tint } from './materials.js';
+// Residential building outlines, fixtures, and planting. Door paths are
+// part of the campus partition in tools/roads.mjs.
+import { byID, direction, dist, lerp, transform } from './geo.js';
+import { C, leaf, metal, stone, tint } from './materials.js';
 import { cx, cz, radius, arcAt, eastLine, yifuOutline } from './yifu-plan.js';
 
 // View 9: the pair of doors is behind a brick terrace, between two
@@ -27,96 +27,16 @@ export function mappedBuilding(b) {
   if (b.id === 1202284679) return { ...b, p: annexOutline };
   return b;
 }
-const doorPaths = [
-  rect(-241.71, -167.92, -238.415, -162.15),
-  rect(-181.59, -172.94, -178.58, -164.09), // 1B
-  rect(-174.32, -165.14, -172.09, -160.78), // activity room
-  [
-    [-178.28, -130.61],
-    [-173.42, -131.037],
-    [-173.42, -128.94],
-    [-178.28, -128.87],
-  ],
-  [
-    [-228.89, -110.79],
-    [-224.09, -112.42],
-    [-223.35, -109],
-    [-228.24, -107.28],
-  ],
-  rect(-262.43, -103.1, -259.49, -101.576),
-  rect(-423, 44.043, -414.97, 47.469),
-];
-const brickWalks = [
-  [...eastLine(7.837, 0, 4.874), ...eastLine(3.478, 0, 4.874).reverse()],
-  // Paths visible in 4–7 continue all the way to the end of each wall.
-  [
-    [-193.9, -165.007],
-    [-147.1, -167.99],
-    [-147.4, -164.09],
-    [-193.9, -161.51],
-  ],
-  [
-    [-209.21, -179.6],
-    [-206.229, -179.92],
-    [-205.96, -162.55],
-    [-209.286, -162.44],
-  ],
-  [
-    [-203.93, -128.839],
-    [-131.05, -133.306],
-    [-131.03, -129.41],
-    [-203.9, -124.93],
-  ],
-  [
-    [-253.33, -103.095],
-    [-227.94, -109.06],
-    [-222.03, -110.75],
-    [-204.92, -118.01],
-    [-204.96, -114.2],
-    [-221.88, -106.41],
-    [-227.39, -105.295],
-    [-253.48, -99.83],
-  ],
-];
-const eastApron = [
-  [141.557, 68.16],
-  [145.7, 74.087],
-  [165.86, 74.013],
-  [164.863, 60.672],
-  [162.33, 51.06],
-  ...eastLine(7.599, 0, 3.461).reverse(),
-];
-export const approaches = [
-  { p: eastApron, stone: true },
-  ...doorPaths.map((p) => ({ p, brick: false })),
-  ...brickWalks.map((p) => ({ p, brick: true })),
-];
 
-export function housingPaths(model) {
+export function residentialDetails(model) {
   model.add(
     'housing-paths',
-    '逸夫楼弧形步道与宿舍入口铺地',
+    '宿舍院路标线与排水箅',
     'terrain',
     (g) => {
-      for (const { p, brick, stone: slab } of approaches) {
-        const y = slab ? 0.086 : brick ? 0.104 : 0.096;
-        g.prism(
-          C.warm,
-          p,
-          0.036,
-          y - 0.036,
-          [],
-          slab ? stone(0xb6b3aa) : brick ? pigment(M.TILE, 0xba8e78) : C.brick,
-        );
-      }
-      for (const offset of [3.487, 7.829]) g.strip(stone(0xc6bbb0), eastLine(offset, 0, 4.874), 0.115, 0.196);
-      for (let i = 0; i < 14; i++) {
-        const t = i * 0.343;
-        g.strip(0x99816b, [arcAt(t, 3.59), arcAt(t, 7.71)], 0.109, 0.031);
-      }
       // Short yellow paint strip across the court paving in photo 4.
-      g.frame(-167.64, -164.917, -0.063, () => {
-        for (const s of [-1, 1]) g.box(0xe5c148, 0, 0.106, s * 1.019, 0.083, 0.006, 1.516);
+      g.frame(-167.64, -164.997, -0.06135, () => {
+        for (const s of [-1, 1]) g.box(0xe5c148, 0, 0.084, s * 1.019, 0.083, 0.006, 1.516);
       });
       for (const [x, z] of [
         [-208.027, -165.319],
@@ -135,13 +55,13 @@ export function housingPaths(model) {
   // grilles share the courtyard path in F030.
   model.add('housing-lights', '宿舍院路灯', 'site', (g) => {
     for (const [x, z] of [
-      [-185.91, -161.668],
-      [-133.987, -150.012],
-      [-235.79, -163.46],
+      [-185.91, -161.16],
+      [-149.18, -150.012],
+      [-237.07, -161.21],
       [-229.62, -103.112],
-      [-158.64, -127.068],
-      [144.527, 65.42],
-      [158.68, 47.947],
+      [-158.64, -126.51],
+      [145.91, 62.01],
+      [156.724, 47.947],
     ]) {
       g.post(stone(0xaaa99f), x, 0.05, z, 0.17, 0.256, 8);
       g.post(metal(0xd2d4cc), x, 0.286, z, 0.071, 3.044, 9, 0.048);
@@ -156,8 +76,6 @@ export function housingPaths(model) {
     }
   });
 }
-
-export const onApproach = (x, z, r) => approaches.some((a) => within(x, z, a, r));
 
 export function dormHedges(g) {
   // Trimmed privet follows the grilled side only. Keep steps and the
@@ -187,30 +105,30 @@ export function dormHedges(g) {
     bend = byID.get(960668928).p;
   plant(lerp(north[29], north[28], 0.118), lerp(north[29], north[28], 0.966));
   plant(lerp(south[5], south[4], 0.048), lerp(south[5], south[4], 0.93));
-  plant(lerp(south[3], south[2], 0.038), lerp(south[3], south[2], 0.923));
+  plant(lerp(south[3], south[2], 0.074), lerp(south[3], south[2], 0.923), 0.488);
   plant(lerp(bend[33], bend[32], 0.32), bend[32], 0.496);
   plant(bend[32], bend[31], 0.52);
   plant(bend[31], lerp(bend[31], bend[30], 0.766), 0.528);
   plant(lerp(bend[29], bend[28], 0.049), lerp(bend[29], bend[28], 0.877));
   plant([-205.4, -170.22], [-182.6, -172.02]);
-  plant([-231.38, -166.05], [-210.81, -168.06]);
+  plant([-228.28, -166.25], [-210.81, -168.06], 0.468);
   plant([-178.603, -161.94], [-174.586, -162.162], 0.08);
   plant([-171.09, -162.416], [-153.1, -163.52], 0.115);
   for (const [x, z, r] of [
-    [-237.22, -166.61, 0.89],
+    [-237.22, -167.61, 0.89],
     [-237.892, -169.782, 0.936],
-    [-177.953, -131.003, 0.58],
-    [-172.612, -130.634, 0.61],
+    [-178.22, -131.16, 0.492],
+    [-172.31, -131.03, 0.43],
     [-231.37, -109.367, 0.512],
-    [-210.351, -164.719, 0.522],
+    [-210.351, -165.36, 0.522],
     [-204.894, -168.679, 0.466],
   ]) {
     g.ellipsoid(leaf(0x486737), x, 0.177 + r * 0.639, z, r, 1.067 * r, r, 14, 8);
   }
   for (const [x, z] of [
-    [-178.22, -162.13],
-    [-169.787, -162.51],
-    [-163.931, -163.12],
+    [-178.22, -161.45],
+    [-169.787, -162.012],
+    [-163.931, -162.284],
   ])
     g.ellipsoid(leaf(0x638638), x, 0.661, z, 0.906, 0.836, 0.844, 11, 6);
 }

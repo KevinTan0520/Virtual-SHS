@@ -1,3 +1,4 @@
+import { hallFrame } from './paving.js';
 // Heritage auditorium on the campus axis. Its coloured south entrance and
 // the canopy facing the north plaza belong to two different buildings.
 import { C, stone, tint, glass } from './materials.js';
@@ -98,7 +99,7 @@ function aisle(g, east) {
 
 export function hall(g, d, model) {
   model.solid(d.p);
-  g.frame(-3.05, -85.48, -0.007, () => {
+  g.frame(...hallFrame, () => {
     g.box(buff, 0, 0, 0, 36.35, 8.25, 54.8);
     g.box(stone(0xede4ce), 0, 8.25, 0, 26.8, 3.32, 49.08);
     g.box(buff, 0, 8.25, 25.89, 22.16, 3.709, 3.04);

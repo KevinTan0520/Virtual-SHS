@@ -1,13 +1,13 @@
 import { campus, clamp, TAU, inside, within, rect } from './geo.js';
-import { ground } from './terrain.js';
+import { ground, FLOWER } from './terrain.js';
+import { track, trackOutline } from './sports.js';
 import { whole, axis, places, searchPlaces, byMesh } from './places.js';
 import { aim } from './navigation.js';
 import { icon, placeIcon } from './icons.js';
 import { umbrellaPoints } from './lawson.js';
 import { eastField, mapFutsal } from './futsal.js';
 import { pavilionFloor, slab } from './lake-bridge.js';
-import { apron } from './yifu-plan.js';
-import { approaches, mappedBuilding } from './residential-site.js';
+import { mappedBuilding } from './residential-site.js';
 import {
   podium,
   lightwells,
@@ -54,6 +54,7 @@ export function baseMap(ctx, trees, mini = false) {
   for (const b of campus.blocks) fill(b.p, '#dfe3d9');
   fill(campus.boundary, '#c7ddac', [], '#8aa68a', mini ? 2.8 : 2.1);
   for (const [type, c] of Object.entries({
+    court: '#b6cec1',
     parking: '#dcded1',
     squares: '#eae6d8',
     foot: '#fcfcf4',
@@ -95,14 +96,8 @@ export function baseMap(ctx, trees, mini = false) {
     }
     if (id === eastField.id) mapFutsal((points) => line(points, '#f9f5e3', mini ? 1.1 : 0.66));
   }
-  ctx.beginPath();
-  ctx.roundRect(-409, -67, 92, 168, 46);
-  ctx.fillStyle = '#c96f53';
-  ctx.fill();
-  ctx.beginPath();
-  ctx.roundRect(-399, -57, 72, 148, 36);
-  ctx.fillStyle = '#8dba74';
-  ctx.fill();
+  fill(trackOutline(), '#c96f53');
+  fill(trackOutline(track.radius), '#8dba74');
   ctx.lineWidth = 1.4;
   ctx.strokeStyle = '#f9f5e3';
   ctx.strokeRect(-396, -30, 66, 93);
@@ -159,8 +154,6 @@ export function baseMap(ctx, trees, mini = false) {
   const landmarks = new Set([
     368378798, 368378799, 960668929, 960668931, 368388940, 960668935, 960668933, 1019979777,
   ]);
-  fill(apron, '#fffbef');
-  for (const { p } of approaches) fill(p, '#fcfcf4');
   for (const b of outlines) {
     if (b.id === 1284115122 || b.id === 1284115123) continue;
     ctx.save();
@@ -182,7 +175,7 @@ export function baseMap(ctx, trees, mini = false) {
       ctx.fill();
     }
   ctx.beginPath();
-  ctx.arc(0, 56.6, 7.3, 0, TAU);
+  ctx.arc(...FLOWER, 7.08, 0, TAU);
   ctx.fillStyle = '#c99349';
   ctx.fill();
   ctx.restore();

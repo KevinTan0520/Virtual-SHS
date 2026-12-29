@@ -6,6 +6,7 @@
 - **布局与年代**　[学校英文站的平面导示图和中轴航拍](https://eng.shs.cn/School_Overview.htm)用于核对主轴、楼间关系、屋面和林带。[国际部校友日导览图](https://www.shsid.org/info/1661/14751.htm)用于核对名称和分区。不同年份的图中，西区、部分教学楼的用途和轮廓有差别。西楼以建成后的校方航拍为准。
 - **底图**　以 [OSM 校界 297060234](https://www.openstreetmap.org/way/297060234) 和相交范围内的要素建立局部坐标。使用的[原始查询](https://api.openstreetmap.org/api/0.6/map?bbox=121.426,31.138,121.436,31.146)会随时间更新。项目保留了筛选后的[底图快照](../data/campus.json)及[道路、铺地与绿地多边形](../data/ground.json)。负编号用于区分关系和路径，见[逐栋校核表](buildings.md)。
 - **地形**　地图多边形的面积约 20.37 公顷，仅描述本版底图范围。以校园地坪为局部零点，湖面设在 −0.61 米，沿岸建驳岸，九曲桥面约为 +0.37 米。林地采用局部缓坡，西区架空平台按影像估为 +4.16 米。校内缺少可核实的精细高程点，以上为造型参数。地面标高不可用作施工或排水依据。
+- **道路与入口**　[道路对照图](views/roads-comparison.jpg)中的路线以校内 109 个交通要素、两版校园导示图及模型台阶为依据。宿舍和逸夫楼门前的砖铺地参照实拍方位 1、3 至 7、9。音乐戏剧中心、两湖周边与西区的转弯半径、铺地范围、路缘和灯位采用模型估算。导示图只用于核对连接关系。
 - **植被**　[校方校园介绍](https://www.shsid.org/ABOUT_US/School_Overview/Campus.htm)与[校园实景](https://kfr.shs.cn/xyhj/xysj.htm)可见中轴香樟、成排水杉、樱花及湖边垂柳。模型按林地边界和道路退距布置树群，个体位置、品种和花期属近似。低画质使用相同树心和简化树冠。
 
 ## 建筑与场地
@@ -44,7 +45,7 @@
 | [1　西门](../index.html?view=survey-1) | [校方修缮记录](https://www.shs.cn/info/1571/106971.htm)、[F095 门廊](https://www.bilibili.com/video/BV1irF5zDEs4/?t=99) | 新照片能同时辨认楼名、四柱、上方退台、台阶和右侧坡道。采用深色「逸夫樓」字形，按现有字库近似。门扇数量、栏杆间距含推算 |
 | [2　北面](../index.html?view=survey-2) | [校方平面图](https://www.shs.cn/xxgk.htm)、[D030 总平面](https://wenhui.whb.cn/zhuzhan/xue/20210724/415510.html) | 确认修缮后仍有天文圆顶。低翼曲线、窗下饰板、楼梯间折角窗和花池按实景校正。屋顶观测缝下部、天井内壁和设备布置估算 |
 | [3　东南面](../index.html?view=survey-3) | [逸夫楼轮廓](https://www.openstreetmap.org/relation/16439316) | 二、三层各五组弧窗。立柱间距沿底图弧线拟合，首层小门、百叶和墙裙按可见位置布置。两侧高实墙后方仍缺实景 |
-| [4　内院](../index.html?view=survey-4) | [F030–031 院内步道](https://www.bilibili.com/video/BV13q4y1x75r/?t=260)、[S149 廊内](https://www.shs.cn/info/1571/113361.htm) | 可辨外廊栏板、格栅花饰、尽端连桥和小高窗。院内低楼的圆形风扇、窄窗和雨管按两组影像定位。用途待核 |
+| [4　内院](../index.html?view=survey-4) | [F030–031 院内步道](https://www.bilibili.com/video/BV13q4y1x75r/?t=260)、[S149 廊内](https://www.shs.cn/info/1571/113361.htm) | 可辨外廊栏板、格栅花饰和首层小高窗。1A 与 1B 转角按现场反馈采用连续窗墙，窗列、空调机位与坡顶参照相邻开间推定。低楼的用途待核 |
 | [5　北排](../index.html?view=survey-5) | [F028 外机排列](https://www.bilibili.com/video/BV13q4y1x75r/?t=250) | 两端墙之间留出砖铺通道。浅黄墙面、分缝、灰墙裙和转角推拉窗按近照处理。两段外墙的完整窗数仍缺实景 |
 | [6　1D](../index.html?view=survey-6) 与 [7　3 号楼](../index.html?view=survey-7) | [S105 外廊](https://kfr.shs.cn/xyhj/cgss.htm)、[F065 屋面](https://www.bilibili.com/video/BV1qa411Q7bo/?t=187)、[F099 栏板](https://www.bilibili.com/video/BV1xysje5EjR/?t=102) | 两处雨篷、门旁栏板和台阶分别建模。由步道转折及相邻楼体定位，铭牌小字没有照录。原有红色斜顶和设备依据航拍 |
 | [8　湖畔东栋](../index.html?view=survey-8) | [S009 湖景](https://www.shs.cn/xxgk.htm)、[S106 宿舍楼牌](https://www.shs.cn/info/1571/107561.htm)、[S135 航拍](https://www.shs.cn/info/1571/94321.htm) | 实拍可见两列弧形阳台、同形挑檐及外机托板。西栋和东栋其余朝向仍参考远景。楼号与当前用途未确认 |

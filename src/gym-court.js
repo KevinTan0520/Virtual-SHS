@@ -78,21 +78,20 @@ function piercedWall(g, wall, accent) {
   }
 }
 
+export const gymApproach = [
+  ...curve(14.19, 37.7, 0.233),
+  [-290.58, -95.92],
+  [-272.15, -95.72],
+  [-269.66, -91.42],
+  [-270.21, -83.37],
+];
+
 // A splayed recess opens under the heavy sill. Each step and its collision
 // surface follow the same curved edge. The railing is set inside the wall.
 function lowerEntry(g, model) {
   const a = 25.92,
     b = 33.64;
   const y = 0.66;
-  const approach = [
-    ...curve(14.19, 37.7, 0.233),
-    [-290.58, -95.92],
-    [-272.15, -95.72],
-    [-269.66, -91.42],
-    [-270.21, -83.37],
-  ];
-  g.flat(C.path, approach, 0.089);
-  model.floors.push({ p: approach, y: 0.089 });
   for (let i = 1; i <= 4; i++) {
     const depth = 0.25 + (i - 1) * 0.36;
     const p = strip(a, b, depth, 4.68);

@@ -1,17 +1,15 @@
 // Edge numbers refer to data/campus.json. Main court, street and service
 // elevations are intentionally different. Shared walls have no windows.
 import { C, metal, stone } from './materials.js';
-import { lerp, dist, direction } from './geo.js';
+import { byID } from './geo.js';
 import { lights } from './exterior.js';
 import { downpipe } from './longmen-detail.js';
-import { grillePanel, shortRail } from './dorm-porch.js';
 import { base, rise, recess, entrance, gallery, roomBay, condenser } from './dorm-detail.js';
 import {
   crest,
   eave,
   edge,
   plaster,
-  deck,
   run,
   elevations,
   insetPlan,
@@ -104,11 +102,12 @@ const wings = {
     huts: [[-214.3, -173, 3.815, 2.76, -0.088, 1.746]],
   },
   1202230009: {
-    // 1A, connections to both long wings
-    rooms: [1, 3, 5, 8],
-    entries: { 3: 0.52 },
-    party: [0, 6, 7],
-    drains: [1, 5, 8],
+    // 1A shares two edges with 1B and two with 1D. Continue the occupied
+    // floors to the shared corners on both the courtyard and street sides.
+    rooms: [2, 4, 6, 9],
+    entries: { 4: 0.52 },
+    party: [0, 1, 7, 8],
+    drains: [2, 6, 9],
     pipes: [
       [-138.4, -166],
       [-139.4, -147],
@@ -118,62 +117,52 @@ const wings = {
 };
 export const dormitoryIDs = Object.keys(wings).map(Number);
 
-// Leave air between the north and east wings. The view out at the end
-// of the gallery and the five floor plates are visible in F031.
-function eastLink(g, p) {
-  const a = lerp(p[0], p[10], 0.191),
-    b = lerp(p[2], p[3], 0.803);
-  const link = [p[0], p[1], p[2], b, a];
-  g.prism(plaster, link, 0, base);
-  const w = dist(p[0], a);
-  g.frame(...lerp(p[0], a, 0.5), direction(p[0], a), () => {
-    g.box(plaster, 0, base, -0.007, w, 0.919, 0.204);
-    grillePanel(g, 0, base + 0.917, w - 0.26, rise - 1.11);
-    for (let j = 1; j <= 4; j++) shortRail(g, 0, base + j * rise + 0.986, w - 0.326);
-  });
-  for (let j = 1; j < 5; j++) {
-    const y = base + j * rise;
-    g.prism(edge, link, y - 0.196, 0.21);
-    for (const [u, v] of [
-      [a, p[0]],
-      [b, p[2]],
-    ]) {
-      g.line(plaster, [u, v], y, 0.194, 0.96);
-      g.line(C.trim, [u, v], y + 0.956, 0.253, 0.063);
-      if (u === b) g.line(metal(0x727878), [u, v], y + 1.188, 0.04, 0.047);
+// The diagonal party walls are not angle bisectors. Mitre each outside
+// hip from the two exposed eaves, so both wings finish at the same point.
+function joinEastRoof(g, id, top) {
+  const east = byID.get(1202230009).p;
+  for (const [neighbour, end, corner, eaves] of [
+    [1202230008, 26, 2, [byID.get(1202230008).p[25], east[2], east[3]]],
+    [1202230010, 2, 8, [east[7], east[8], byID.get(1202230010).p[3]]],
+  ]) {
+    if (id !== neighbour && id !== 1202230009) continue;
+    const hip = insetPlan(eaves, () => run)[1];
+    top[id === neighbour ? end : corner] = hip;
+    if (id === 1202230009) {
+      const [x, z] = hip,
+        [u, v] = east[corner];
+      g.beam(0x8c3941, [u, eave, v], [x, crest, z], 0.09, 7);
     }
   }
-  for (const [x, z] of [a, p[0], b, p[2]]) g.box(edge, x, 0.08, z, 0.374, crest, 0.425);
-  g.prism(plaster, link, crest - 0.255, 0.28, [], deck);
-  return [a, b, p[3], p[4], p[6], p[7], p[8], p[9], p[10]];
 }
 
-// The end wall in photo 4 has a row of small high lights at the foot
-// of the link, with only a service unit facing the yard on level one.
+// One vertical bay grid for the courtyard windows and the tiled storey.
+// On the ground floor the smaller high lights leave a service wall below.
 function eastEnd(g, w) {
-  g.box(C.foundation, 0, 0.046, 0.032, w, 0.227, 0.149);
-  const frame = metal(0xe4e5dd);
-  const openings = [];
-  for (let j = 0; j < 4; j++) {
-    const y = base + j * rise;
-    for (const x of [-6.98, -2.72, -1.01, 3.357, 5.074]) {
-      const low = j ? 1.054 : 1.711;
-      lights(g, x, y + low, 0.035, j ? 1.236 : 0.853, j ? 1.662 : 0.728, {
-        frame,
-        cols: j ? 2 : 1,
-        rows: j ? [0.764, 1] : [1],
-        pane: C.deep,
-        solid: !j,
-        bar: 0.062,
-      });
-      if (!j) openings.push([x, 1.218]);
-    }
-    for (const h of [0.633, 2.496]) g.panel(0x8d815c, 0, y + h, 0.012, w, 0.017);
+  const count = Math.round(w / 3.38),
+    width = w / count,
+    frame = metal(0xe4e5dd),
+    openings = [];
+  g.box(C.greyBlue, 0, 0.046, 0.032, w, 0.469, 0.149);
+  for (let k = 0; k < count; k++) {
+    const x = (k + 0.5) * width - w / 2;
+    lights(g, x, base + 1.711, 0.035, 0.853, 0.728, {
+      frame,
+      cols: 1,
+      rows: [1],
+      pane: C.deep,
+      solid: true,
+      bar: 0.062,
+    });
+    for (let j = 1; j < 4; j++) roomBay(g, x, base + j * rise, width, j, { plain: true, seed: k });
+    openings.push([x, width * 0.538]);
   }
-  condenser(g, -5.667, 1.926, 0.174);
-  g.box(0xb6b3a6, -4.786, 0.204, 0.117, 0.231, 2.408, 0.236);
-  g.box(0xb6b3a6, -5.169, 2.429, 0.117, 0.662, 0.177, 0.233);
-  g.box(0xa7a596, -5.268, 0.048, 0.547, 7.721, 0.274, 1.092);
+  for (const h of [0.633, 2.496]) g.panel(0x8d815c, 0, base + h, 0.012, w, 0.017);
+  const service = -1.5 * width;
+  condenser(g, service, 1.926, 0.174);
+  g.box(0xb6b3a6, service + 0.881, 0.204, 0.117, 0.231, 2.408, 0.236);
+  g.box(0xb6b3a6, service + 0.498, 2.429, 0.117, 0.662, 0.177, 0.233);
+  g.box(0xa7a596, service + 0.399, 0.048, 0.547, 7.721, 0.274, 1.092);
   return openings;
 }
 
@@ -240,10 +229,15 @@ export function dormitory(g, d, model) {
   } = wings[d.id];
   // Merge the short, collinear vertices at the two surveyed step axes.
   const p =
-    d.id === 1202230009 ? eastLink(g, d.p) : d.id === 960668927 ? d.p.filter((_, i) => i !== 13) : d.p;
+    d.id === 1202230009
+      ? d.p.filter((_, i) => i !== 5)
+      : d.id === 960668927
+        ? d.p.filter((_, i) => i !== 13)
+        : d.p;
   const sloping = (i) => galleries[i] || rooms.includes(i);
   const core = insetPlan(p, (i) => (galleries[i] ? recess : 0));
   const top = insetPlan(p, (i) => (sloping(i) ? run : 0));
+  joinEastRoof(g, d.id, top);
   const attic = insetPlan(p, (i) => (galleries[i] ? recess : rooms.includes(i) ? 1.286 : 0));
   model.solid(d.p);
   g.prism(plaster, core, 0, eave - 0.218, [], plaster, 0.928);
@@ -259,7 +253,7 @@ export function dormitory(g, d, model) {
     if (party.includes(i)) return;
     if (sloping(i)) {
       const openings =
-        d.id === 1202230009 && i === 8
+        d.id === 1202230009 && i === 9
           ? eastEnd(g, w)
           : galleries[i]
             ? gallery(g, model, w, ...galleries[i])

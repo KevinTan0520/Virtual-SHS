@@ -1,9 +1,10 @@
+import { flowerCentre } from '../src/paving.js';
+import { track, trackOutline } from '../src/sports.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { campus, rect } from '../src/geo.js';
 import { ground } from '../src/terrain.js';
 import { pavilionFloor, slab } from '../src/lake-bridge.js';
-import { apron } from '../src/yifu-plan.js';
-import { approaches, mappedBuilding } from '../src/residential-site.js';
+import { mappedBuilding } from '../src/residential-site.js';
 import { createCampus } from '../src/scene.js';
 import { nameFor } from '../src/buildings.js';
 import { umbrellaPoints } from '../src/lawson.js';
@@ -119,6 +120,7 @@ shape(campus.boundary, parks, '#79957d', 1.43);
 draw('<g id="paving" clip-path="url(#plot)">');
 for (const [k, c] of Object.entries({
   squares: '#f2ebda',
+  court: '#b6cec1',
   parking: '#dfded2',
   roads: '#fffaf0',
   foot: '#fffdf7',
@@ -142,7 +144,13 @@ for (const { id, p, kind } of campus.grounds) {
     shape(p, kind === 'swimming_pool' ? water : kind === 'soccer' ? '#90bb7d' : sport, '#fffef0', 0.64);
 }
 draw('<g id="eastpitch"><title>东区球场 · 两片五人制足球场</title>');
-mapFutsal((p) => route(p.map(([x, z]) => [round(x), round(z)]), '#fffef0', 0.54));
+mapFutsal((p) =>
+  route(
+    p.map(([x, z]) => [round(x), round(z)]),
+    '#fffef0',
+    0.54,
+  ),
+);
 draw('</g>');
 for (let j = 0; j < 8; j++)
   route(
@@ -179,20 +187,17 @@ for (let j = 0; j < 5; j++) {
     0.38,
   );
 }
-draw(`<rect x="-409.5" y="-71.5" width="93" height="177" rx="46.5" fill="#bd6a4e"/>
-<rect x="-399.7" y="-61.7" width="73.4" height="157.4" rx="36.7" fill="#91b676"/>
-<g stroke="#f7f4d9" fill="none" stroke-width=".53"><rect x="-397" y="-30" width="68" height="94"/><path d="M-397 17h68"/><circle cx="-363" cy="17" r="9.15"/><path d="M-383-30v16h40v-16M-383 64V48h40v16"/></g>`);
-for (let i = 0; i < 8; i++)
-  draw(
-    `<rect x="${-409.5 + i * 1.22}" y="${-71.5 + i * 1.22}" width="${93 - 2.44 * i}" height="${177 - 2.44 * i}" rx="${46.5 - i * 1.22}" fill="none" stroke="#f8ebd8" stroke-width=".21"/>`,
-  );
+shape(trackOutline(), '#bd6a4e');
+shape(trackOutline(track.radius), '#91b676');
+draw(
+  `<g stroke="#f7f4d9" fill="none" stroke-width=".53"><rect x="-397" y="-30" width="68" height="94"/><path d="M-397 17h68"/><circle cx="-363" cy="17" r="9.15"/><path d="M-383-30v16h40v-16M-383 64V48h40v16"/></g>`,
+);
+for (let i = 1; i <= 8; i++) shape(trackOutline(track.radius + i * track.lane), 'none', '#f8ebd8', 0.21);
 shape(podium, '#f0c473', '#c79144', 0.42, lightwells);
 for (const p of stairFootprints) shape(p, '#f4e6cc', '#b1854b', 0.39);
-dot(0, 56.7, 7.12, '#80a063');
-dot(0, 56.7, 5.75, '#d8a644');
+dot(...flowerCentre, 7.08, '#80a063');
+dot(...flowerCentre, 5.75, '#d8a644');
 draw('</g><g id="buildings">');
-shape(apron, '#f4e6cc');
-for (const { p } of approaches) shape(p, '#f4e6cc');
 for (const b of campus.buildings.map(mappedBuilding)) {
   const name = nameFor(b) || '附属建筑';
   const c = [368378798, 368378799, 368388940, 960668929, 960668931].includes(b.id)

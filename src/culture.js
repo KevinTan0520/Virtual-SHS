@@ -1,7 +1,6 @@
 // Related masonry details on the plaza entrance and the east lawn return.
 import { C, stone, glass, metal, tint } from './materials.js';
 import { block, inscription } from './architecture.js';
-import { rect } from './geo.js';
 import { relief } from './longmen-detail.js';
 import { barrier, downlight, entryGlass, lights, stoop } from './exterior.js';
 
@@ -184,7 +183,4 @@ export function media(g, d, model) {
     for (const z of [-122.54, -117.48, -113.86])
       g.box(surround, -3.275 + 14.421 * s, 8.15, z, 0.29, 6.01, 0.344);
   g.frame(16.49, -113.27, -Math.PI / 2, () => mediaDoor(g, model));
-  const path = rect(16.45, -120.55, 23.04, -112.41);
-  g.flat(C.path, path, 0.089);
-  model.floors.push({ p: path, y: 0.089 });
 }

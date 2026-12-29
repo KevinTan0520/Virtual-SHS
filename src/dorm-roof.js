@@ -30,7 +30,7 @@ export function insetPlan(p, setback) {
       det = a * d - b * c;
     if (!u && !v) return [x, z];
     if (Math.abs(det) < 0.31) {
-      // At the 1B / 1A link the last gallery bay and the party wall
+      // At the 1B / 1A corner the last gallery bay and the party wall
       // are almost collinear. Keep the entire gallery recessed.
       if (!u) return [x + c * v, z + d * v];
       if (!v) return [x + a * u, z + b * u];

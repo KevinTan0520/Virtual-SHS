@@ -5,6 +5,7 @@ import { BufferAttribute, BufferGeometry, Mesh, Raycaster, Vector3 } from 'three
 import { createCampus } from '../src/scene.js';
 import { byID, dist, lerp, side, within, transform } from '../src/geo.js';
 import { M } from '../src/materials.js';
+import { ground } from '../src/terrain.js';
 import { Navigation, WalkSurface } from '../src/navigation.js';
 import { byMesh, searchPlaces } from '../src/places.js';
 import { dormitoryIDs } from '../src/dormitories.js';
@@ -67,7 +68,9 @@ test('View 2: the twin stair lights, dome, curved wing and open court align with
   assert.ok(Number.isNaN(surface.floor(104, 19.5)));
   assert.ok(!within(123, 47, footprint));
   assert.ok(Number.isFinite(surface.floor(123, 47)));
-  assert.ok(cast(-16439316, [123, 31, 47], [0, -1, 0]).pos.y < 0.12);
+  // The court is open to the sky. Its only floor is the common paving.
+  assert.equal(cast(-16439316, [123, 31, 47], [0, -1, 0]), undefined);
+  assert.ok(ground.squares.some(([p, ...holes]) => within(123, 47, { p, holes })));
   for (const x of [104.059, 104.758])
     for (const y of [10.554, 14.39]) {
       const hit = cast(-16439316, [x, y, 12], [0, 0, 1]);
@@ -150,9 +153,32 @@ test('Gallery walls are recessed, with floor-one grilles, upper parapets and tru
   }
 });
 
-test('The east link is open above its base, and the activity room has inset round vents on the path side', () => {
-  assert.ok(!cast(1202230009, [-148, 8.624, -169.82], [1, 0, 0], 17));
-  assert.equal(cast(1202230009, [-148, 7.5, -169.82], [1, 0, 0], 17).mat, M.STONE);
+test('The 1A/1B corner has a closed wall, repeated glazed bays and a continuous tiled storey on both faces', () => {
+  const id = 1202230009;
+  const { p } = byID.get(id);
+  for (const [a, b, bays] of [
+    [p[0], p[10], 7],
+    [p[3], p[2], 4],
+  ]) {
+    const [dx, dz] = side(a, b, 1);
+    const probe = (u, y) => {
+      const [x, z] = lerp(a, b, u);
+      return cast(id, [x - dx * 2, y, z - dz * 2], [dx, 0, dz], 3.45);
+    };
+    for (let k = 0; k < bays; k++) {
+      const u = (k + 0.35) / bays;
+      for (const y of [5.415, 8.639, 11.863, 15.14])
+        assert.equal(probe(u, y)?.mat, M.GLASS, [a, k, y].join('/'));
+      assert.equal(probe(u, 16.21)?.mat, M.REDROOF);
+    }
+    // At roof height the far ends retreat around the two mitred hips.
+    for (let i = 1; i < 32; i++)
+      for (const y of [1.891, 5.511, 8.624, 12.057, 15.148])
+        assert.ok(probe(y > 13 ? 0.06 + (i * 0.88) / 32 : i / 32, y), [a, i, y].join('/'));
+  }
+});
+
+test('The activity room has inset round vents on the path side', () => {
   const { p } = byID.get(1206310583);
   for (const u of [-6.973, -3.331, 1.847, 6.382]) {
     const [x, z] = lerp(p[3], p[0], 0.5 + u / dist(p[3], p[0]));

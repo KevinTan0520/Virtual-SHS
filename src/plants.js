@@ -1,8 +1,8 @@
 import { campus, bounds, inside, within, near, random, TAU, along, dist, rect, mix } from './geo.js';
 import { M, pigment, leaf, tint } from './materials.js';
-import { ground, FLOWER, PIER } from './terrain.js';
+import { ground, FLOWER, PIER, onRoute } from './terrain.js';
 import { westPath } from './lake-bridge.js';
-import { dormHedges, onApproach, yifuPlanting } from './residential-site.js';
+import { dormHedges, yifuPlanting } from './residential-site.js';
 
 const bark = pigment(M.BARK, 0x66503c);
 const species = {
@@ -178,11 +178,9 @@ function palm(g) {
 export function plants(model) {
   const rng = random(1934),
     groups = new Map(),
+    displaced = [],
     trees = model.trees;
   const land = ground.lawn.map(([p, ...holes]) => ({ p, holes, ...bounds(p) }));
-  const routes = [...ground.roads, ...ground.foot].map(([p, ...holes]) => ({ p, holes, ...bounds(p) }));
-  const onRoute = (x, z) =>
-    routes.some((r) => x >= r.l && x <= r.r && z >= r.t && z <= r.b && within(x, z, r));
   const wood = campus.groves.filter((d) => d.kind === 'forest' || d.kind === 'wood');
   const field = [
     rect(-413, -77, -313, 108),
@@ -211,7 +209,7 @@ export function plants(model) {
   const atrium = campus.buildings.find((d) => d.id === -16439649).holes[0];
   const clear = (x, z, r) =>
     !inside(x, z, atrium) &&
-    !onApproach(x, z, r) &&
+    !onRoute(x, z, r + 0.15) &&
     !(x > 96.13 && x < 114.34 && z > 4 && z < 15.01) &&
     !(x > 115.23 && x < 119.66 && z > 16.51 && z < 20.19) &&
     !(x > 88.91 && x < 94.69 && z > 39.4 && z < 50.1) &&
@@ -257,8 +255,11 @@ export function plants(model) {
     if (!groups.has(id)) groups.set(id, { id, type, variant, ts: [] });
     const s = h / 10;
     const t = [x, y, z, TAU * variation(), s * w, s, s * w * (0.86 + 0.25 * variation())];
-    // Hand-placed avenues can cross a path. Retain the spacing of the rest of the row.
-    if (manual && onRoute(x, z)) return;
+    // Preserve the spacing of an avenue when a new junction cuts the row.
+    if (manual && onRoute(x, z)) {
+      displaced.push({ x, z, type, h, w });
+      return;
+    }
     groups.get(id).ts.push(t);
     trees.push({ x, z, h, r: rad, type });
   }
@@ -671,6 +672,25 @@ export function plants(model) {
     [108.83, -164.35, 6.94],
   ])
     place(x, z, 'ginkgo', h, 0.682, 3.2, true, courtRng);
+  // Move displaced roadside trees onto the nearest available verge. Run
+  // after normal planting so this cannot reseed an unrelated avenue.
+  const vergeRng = random(14409);
+  for (const tree of displaced) {
+    const before = trees.length;
+    for (let r = 1.5; r <= 6 && trees.length === before; r += 1.5) {
+      for (let j = 0; j < 12 && trees.length === before; j++) {
+        const a = (j * TAU) / 12,
+          x = tree.x + r * Math.cos(a),
+          z = tree.z + r * Math.sin(a);
+        if (
+          !land.some((d) => x > d.l && x < d.r && z > d.t && z < d.b && within(x, z, d)) ||
+          !clear(x, z, 1.03)
+        )
+          continue;
+        place(x, z, tree.type, tree.h, tree.w, 3.71, false, vergeRng);
+      }
+    }
+  }
   model.trees = trees.filter((t) => clear(t.x, t.z, 0.694));
   for (const { id, type, variant, ts } of groups.values()) {
     const [name, col] = species[type];
@@ -724,7 +744,10 @@ export function plants(model) {
       (g) => {
         g.ellipsoid(leaf(types[i]), 0, 0.43, 0, 0.83, 0.61, 0.68, 8, 5, 0.32, rng);
       },
-      shrubs[i].filter(([x, , z]) => clear(x, z, 0.476) && !field.slice(0, 5).some((p) => inside(x, z, p))),
+      shrubs[i].filter(
+        ([x, , z, , sx, , sz]) =>
+          clear(x, z, Math.max(sx, sz) * 0.86) && !field.slice(0, 5).some((p) => inside(x, z, p)),
+      ),
     );
   const palms = [];
   for (const [i, x] of [
@@ -739,7 +762,7 @@ export function plants(model) {
   model.add('hedges', '绿篱与树池', 'flora', (g) => {
     dormHedges(g);
     yifuPlanting(g);
-    const paving = [...ground.squares, ...ground.parking].map(([p, ...holes]) => ({ p, holes }));
+    const paving = ground.squares.map(([p, ...holes]) => ({ p, holes }));
     for (const t of model.trees) {
       if (!paving.some((d) => within(t.x, t.z, d))) continue;
       g.post(0xbcb6a3, t.x, 0.044, t.z, 0.93, 0.095, 14);
@@ -761,7 +784,7 @@ export function plants(model) {
         g.ellipsoid(leaf(0x456331), u, 0.67, -137.38, 0.979, 0.845, 0.867, 10, 6);
       }
       hedge(s * 17.72, 10.41, 13.35, 0.72, 0.65, 0x744735);
-      hedge(s * 29, 11.35, 8.16, 0.79, 0.63);
+      hedge(s * 29, 10.91, 8.16, 0.79, 0.63);
       hedge(s * 5.2, 30.46, 0.68, 21.24, 0.35);
       hedge(s * 6.47 - 1, 94, 0.83, 34, 0.64);
       hedge(s * 13.99 + 108, -6.99, 9.61, 0.91, 0.72, 0x944936);
@@ -769,8 +792,10 @@ export function plants(model) {
       hedge(57.1, 57 + s * 14.43, 0.83, 15.39);
       hedge(-125, 65 + 20 * s, 0.72, 35.6);
     }
-    for (const x of [78.5, 82.5, 91.5, 95.5, 99.5, 103.5, 107.5, 111.5]) {
-      const z = -134.677;
+    // Track the angled north edge of the east service lane, leaving
+    // clear space behind the planters for the Zhentao entrance ramp.
+    for (const x of [79.31, 82.83, 91.5, 95.5, 99.5, 103.5, 107.5, 111.5]) {
+      const z = Math.min(-137.34 + (x - 74.41) * 0.0267, -136.99);
       g.box(0x955344, x, 0.08, z, 1.17, 0.72, 1.17);
       g.ellipsoid(leaf(0x58803f), x, 1.02, z, 0.72, 0.64, 0.73, 9, 5, 0.19, rng);
       model.solid(rect(x - 0.585, z - 0.585, x + 0.585, z + 0.585), [], 1.68);

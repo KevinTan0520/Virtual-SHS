@@ -1,4 +1,4 @@
-import { C, glass, metal, pigment, M, stone, tint } from './materials.js';
+import { C, glass, metal, stone, tint } from './materials.js';
 import { mix, random, rect } from './geo.js';
 import { inscription } from './architecture.js';
 import { barrier, bay, downlight, entryGlass, lights } from './exterior.js';
@@ -178,7 +178,6 @@ function gatehouse(g, s) {
 
 function drive(g) {
   const white = 0xf1edde;
-  g.flat(pigment(M.TILE, 0xa68f80), rect(-4.19, -7.56, 4.19, 2.15), 0.104);
   for (let i = -6; i <= 6; i++) {
     if (!i) continue;
     const x = Math.sign(i) * (Math.abs(i) - 0.5) * 0.66;

@@ -259,18 +259,6 @@ export function north(g, model) {
   returnWall(g, model);
   openLeaves(g, model, 5.219, 0.72, 0.328, 4.217, 0.385);
   planters(g, model, northBeds);
-  g.flat(
-    pigment(M.TILE, 0x937e71),
-    [
-      [-5.356, 1.747],
-      [-5.356, -5.1],
-      [-4.198, -12.606],
-      [3.29, -12.606],
-      [5.32, -4.86],
-      [5.32, 1.747],
-    ],
-    0.102,
-  );
   g.strip(
     0xe2b959,
     [

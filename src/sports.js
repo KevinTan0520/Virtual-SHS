@@ -84,12 +84,21 @@ function stadium(r, half) {
   }
   return p;
 }
+// Use the same rotated outside edge for the walk, map and rendered apron.
+const shoulder = 1.88,
+  shoulderWidth = 2.32;
+export const trackEdge = track.radius + 8 * track.lane + shoulder + shoulderWidth / 2;
+export function trackOutline(r = trackEdge) {
+  const site = transform(track.x, track.z, track.angle);
+  return stadium(r, track.half).map((p) => site(...p));
+}
+
 function running(g) {
   g.frame(track.x, track.z, track.angle, () => {
     const { radius: r, half, lane } = track,
       outer = r + 8 * lane;
     g.prism(clay, stadium(outer + 0.84, half), 0.04, 0.077);
-    g.strip(pigment(M.RUBBER, 0x97403b), stadium(outer + 1.88, half), 0.106, 2.32, true);
+    g.strip(pigment(M.RUBBER, 0x97403b), stadium(outer + shoulder, half), 0.106, shoulderWidth, true);
     stripe(g, -r - 5.07, -3.6, 10.4, 126, 0.12, clay);
     stripe(g, r + 5.07, 3.6, 10.4, 126, 0.12, clay);
     // Alternating track tones and individual staggered lane markings.
