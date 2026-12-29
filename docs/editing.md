@@ -87,9 +87,12 @@ blender --background --disable-autoexec model/Virtual-SHS.blend --python-exit-co
 | [src/exterior.js](../src/exterior.js)、[src/architecture.js](../src/architecture.js) | 六栋建筑采用的深窗洞、玻璃门、立体题字、踏步和平台。调整后可运行 [tools/east.test.mjs](../tools/east.test.mjs) 校核可见玻璃、挑檐开孔、楼梯净空及 21 条往返路线 |
 | [src/heritage.js](../src/heritage.js)、[src/auditorium-front.js](../src/auditorium-front.js) | 大礼堂坡屋面、舞台和南门。弧形矮墙、折线几何纹和木门在南门局部坐标中建模 |
 | [src/culture.js](../src/culture.js)、[src/music.js](../src/music.js)、[src/art.js](../src/art.js) | 影视媒体中心东侧砖牌，音乐戏剧中心门廊和音符标识，美术中心木门与屋面。前两处共用石窗套、菱形饰板和壁柱 |
-| [src/modern.js](../src/modern.js)、[西门与圆顶](../src/yifu-front.js) | 逸夫楼低翼、实验楼窗带和天井。入口局部正 X 指向南，正 Z 指向西。[入口与弧翼平面](../src/yifu-plan.js)供楼体、网页地图、镜头避让和总图共用，保留原底图用于面积统计 |
+| [src/modern.js](../src/modern.js)、[西门与圆顶](../src/yifu-front.js)、[立面构件](../src/yifu-skin.js) | 入口局部正 X 指向南，正 Z 指向西。四柱位置、三级踏步和南侧坡道用[立面与场地平面](../src/yifu-plan.js)定位。圆顶、楼梯间和门楣后的三个高窗分开建模 |
+| [东南弧窗](../src/yifu-curve.js)、[平面采样](../src/yifu-plan.js) | 东南转角沿弧长划分五个开间。修改开间时同步调整首层退距、柱子碰撞、花池、外侧步道和窗格。天井保留原底图内环 |
 | [学生宿舍](../src/dormitories.js)、[门窗与外廊](../src/dorm-detail.js)、[斜屋面](../src/dorm-roof.js) | 每栋以底图边序指定外廊、窗墙、共墙和门位。1A、2 号楼先合并共线点或划出连桥。坡面与顶板共用退距，外廊后墙另向内退。修改底图顶点后需复核这些边号 |
-| [湖畔与西区住宅](../src/residences.js)、[院路与绿篱](../src/residential-site.js) | 湖边短楼、活动室、附楼和西区两栋住宅。按 [17 处入口及外观测试](../tools/residences.test.mjs)核对台阶、外廊开口、门头和模型导出。参考[素材缺口与方位图](residences.md) |
+| [门廊与格栅](../src/dorm-porch.js)、[湖边阳台](../src/lake-balconies.js)、[红砖附楼](../src/brick-annex.js) | 1D 与 3 号楼分别设定雨篷截面、踏步和门旁设施。湖畔东栋用弧线围合栏墙与上檐。附楼的东面折角、双门和共用平台共用局部坐标 |
+| [住宅与低楼](../src/residences.js)、[院路与绿篱](../src/residential-site.js) | 楼体、镜头和地图共用逸夫楼与附楼的修正轮廓，面积统计沿用底图。运行[外观与通行测试](../tools/residences.test.mjs)检查门窗遮挡、坡道、双门平台和楼间小路 |
+| [实拍方位](../src/site-views.js) | 依[方位图](residence-angles.svg)编排。用 `?view=survey-1` 到 `?view=survey-9` 定位。常规地点见 GLB 的 `extras.views`，九个补拍机位在 `extras.siteViews`。Blender 里按「方位」搜索相机，方位 8 建议使用 9∶16 画幅，其他为 16∶9 |
 | [src/west.js](../src/west.js)、[src/west-gallery.js](../src/west-gallery.js) | 西楼 A–E 翼、悬挑端部、屋顶花园、折梯剖面与玻璃连廊 |
 | [src/west-plan.js](../src/west-plan.js)、[src/west-terrace.js](../src/west-terrace.js) | 平台边线、下沉开口、五处外梯与柱网。三维场景、地图、通行测试共用平台与楼梯坐标。体育连廊的栏杆开口由两端的梯宽和梯顶位置决定 |
 | [src/west-sports.js](../src/west-sports.js)、[src/west-detail.js](../src/west-detail.js) | 羽毛球馆及屋顶草坪、网球中心拱顶、栏板、格窗和种植池。屋面以 `west-plan.js` 中的 `roofOutline`、`roofLawn`、`roofCanopy` 和 `roofPlanting` 为准 |

@@ -1,6 +1,7 @@
 // The two short blocks on Nianci Lake, the former athletics-side housing
 // and the low service buildings have independent plans, not dorm galleries.
 import { C, M, metal, pigment, stone } from './materials.js';
+import { stackOfBalconies, lakeRooms, returnWall } from './lake-balconies.js';
 import { facades, hip } from './architecture.js';
 import { bay, lights, stoop } from './exterior.js';
 import { downpipe, relief } from './longmen-detail.js';
@@ -18,12 +19,12 @@ import {
   serviceRoof,
 } from './dorm-roof.js';
 
-const ochre = stone(0xe9cf9f),
+const ochre = stone(0xf1daa7),
   cream = stone(0xf2e7d5),
   aluminium = metal(0xd4d4c8),
   plinth = stone(0x928e86),
   iron = metal(0x666d6e),
-  red = pigment(M.REDROOF, 0x823744);
+  red = pigment(M.REDROOF, 0xab4653);
 const sides = [-1, 1];
 
 function balcony(g, x, y, w, j) {
@@ -46,14 +47,14 @@ function balcony(g, x, y, w, j) {
   }
 }
 
-// S009 fixes the high side balconies and the wine-coloured slope. Retain
-// the names from the map: the number on S106 does not locate the building.
+// View 8 fixes the curved balconies on the east house. S009 supplies
+// the other elevations. S106 does not locate the number on the plan.
 export function lakeside(g, d, model) {
   const west = d.id === 377203968;
   const p = d.p.filter((_, i) => i !== (west ? 3 : 16));
   const entry = west ? 2 : 15,
     stack = west ? 5 : 12;
-  const slopes = west ? [0, 4, 6, 8, 10, 12, 14, 16, 17] : [0, 1, 3, 5, 7, 9, 11, 13, 17];
+  const slopes = west ? [0, 4, 6, 8, 10, 12, 14, 16, 17] : [1, 3, 7, 9, 11, 13, 17];
   // The small stepped returns stay vertical at the top of the skirt.
   const q = insetPlan(p, (i) => (slopes.includes(i) ? run : 0));
   const attic = insetPlan(p, (i) => (slopes.includes(i) ? 1.272 : 0));
@@ -62,20 +63,17 @@ export function lakeside(g, d, model) {
   g.prism(ochre, attic, eave - 0.008, crest - eave);
   roofCap(g, p, q);
   elevations(g, p, q, (i, w, l, r) => {
-    if (i === stack) {
-      const s = w * 0.461;
-      for (let j = 0; j < 5; j++) {
-        const y = j === 0 ? 0 : base + j * rise;
-        if (j) balcony(g, -w * 0.204, y, s, j);
-        else {
-          lights(g, -w * 0.204, 1.134, 0.055, 1.885, 1.79, { frame: aluminium });
-          bars(g, -w * 0.204, 1.134, 0.13, 1.942, 1.82);
-        }
-        roomBay(g, w * 0.244, y, w * 0.446, j, { narrow: true, wall: ochre });
-        g.box(edge, 0, y + rise - 0.072, 0.084, w, 0.054, 0.177);
-      }
+    if (!west && (i === 0 || i === 5)) {
+      stackOfBalconies(g, i === 0 ? -1.681 : 0, i === 0 ? 3.291 : 3.579, i === 5);
+      returnWall(g, w, false);
+      g.box(plinth, 0, 0.043, 0.044, w, 0.486, 0.126);
+    } else if (i === stack) {
+      // The two eastern faces are visible in the older lake panorama.
+      stackOfBalconies(g, -w * 0.201, Math.min(3.386, w * 0.463));
+      for (let j = 0; j < 5; j++)
+        roomBay(g, w * 0.244, j ? base + j * rise : 0, w * 0.409, j, { narrow: true, wall: ochre });
       g.box(plinth, 0, 0.034, 0.092, w, 0.434, 0.168);
-      downpipe(g, w * 0.424, 0.242, eave - 0.104);
+      downpipe(g, w * 0.435, 0.242, eave - 0.104);
     } else if (i === entry) {
       g.frame(0, 0, 0, () => entrance(g, model, 3.416));
       for (let j = 1; j < 5; j++) {
@@ -91,29 +89,14 @@ export function lakeside(g, d, model) {
       }
       for (const s of sides) downpipe(g, s * (w / 2 - 0.234), 0.224, eave - 0.249);
     } else if (slopes.includes(i)) {
-      const n = Math.max(1, Math.round(w / 3.417)),
-        pitch = w / n;
-      const openings = [];
-      for (let k = 0; k < n; k++) {
-        const x = (k + 0.5 - n / 2) * pitch;
-        for (let j = 0; j < 4; j++)
-          roomBay(g, x, j ? base + j * rise : 0, pitch, j, {
-            narrow: pitch < 2.495,
-            wall: ochre,
-            ac: !(k % 2) || w > 6,
-            height: rise + (j ? 0 : base),
-            seed: k + i,
-          });
-        openings.push([x, Math.min(1.849, pitch * 0.56)]);
-      }
+      const n = Math.max(1, Math.round(w / 3.664));
+      const openings = lakeRooms(g, w, i, n, ochre);
       roofBand(g, w, openings, l, r, false, red);
       g.box(plinth, 0, 0.024, 0.123, w, 0.554, 0.104);
       for (let j = 1; j < 4; j++) g.box(edge, 0, base + j * rise, 0.163, w, 0.041, 0.067);
     } else {
       g.box(plinth, 0, 0.044, 0.018, w, 0.518, 0.077);
-      if (w > 2.05)
-        for (let j = 0; j < 4; j++)
-          lights(g, 0, base + j * rise + 0.91, 0.013, 0.739, 1.471, { cols: 1, frame: aluminium });
+      returnWall(g, w, !west && [2, 8, 10].includes(i));
     }
     if (!slopes.includes(i) && (l || r))
       g.face(
@@ -141,10 +124,21 @@ function vent(g, x) {
     ]);
   relief(g, iron, circle(0.208), 0.014, 0.051);
   relief(g, 0x2a3435, circle(0.156), 0.068, 0.016);
-  for (let i = -1; i <= 1; i++) g.box(metal(0x4d5756), x, 3.019 + i * 0.074, 0.101, 0.216, 0.029, 0.048);
+  for (let i = 0; i < 4; i++) {
+    const a = (i * Math.PI) / 2;
+    const v = (r, t) => [x + r * Math.cos(t + a), 3.032 + r * Math.sin(t + a)];
+    relief(
+      g,
+      metal(0x6b7267),
+      [v(0.027, 0.28), v(0.124, -0.086), v(0.143, 0.294), v(0.139, 0.943), v(0.031, 1.213)],
+      0.087,
+      0.016,
+    );
+  }
+  relief(g, iron, circle(0.034), 0.105, 0.019);
 }
 export function activity(g, d, model) {
-  const wall = stone(0xe0dfd7);
+  const wall = stone(0xf3e5be);
   model.solid(d.p);
   g.prism(wall, d.p, 0, 3.575, [], C.roof);
   facades(g, d.p, (w, x, z) => {
@@ -168,7 +162,10 @@ export function activity(g, d, model) {
         g.box(C.ivory, u, 0.952, 0.134, 0.862, 0.104, 0.284);
       }
       if (front) {
-        for (const u of [-2.48, 6.88]) downpipe(g, u, 0.247, 3.369);
+        for (const u of [-2.846, 7.245]) {
+          downpipe(g, u, 0.189, 3.279);
+          g.beam(C.ivory, [u, 3.275, 0.219], [u, 3.4, 0.472], 0.078, 6);
+        }
         g.frame(2.296, 0, 0, () => {
           g.box(iron, 0, 0.183, 0.12, 1.946, 2.308, 0.142);
           for (const s of sides) {
@@ -185,43 +182,6 @@ export function activity(g, d, model) {
         lights(g, s * 1.826, 1.265, 0.047, 0.837, 1.338, { frame: C.trim, pane: C.pane });
         vent(g, s * 2.501);
       }
-    }
-  });
-}
-
-export function annex(g, d, model) {
-  // The recess on the east side meets the mapped spur 1202284681.
-  const wall = pigment(M.BRICK, 0xac6e5c);
-  model.solid(d.p);
-  g.prism(wall, d.p, 0, 3.95, [], C.roof);
-  g.line(C.concrete, d.p, 3.652, 0.291, 0.381, true);
-  g.line(iron, d.p, 4.019, 0.344, 0.081, true);
-  facades(g, d.p, (w, x, z) => {
-    g.box(plinth, 0, 0.039, 0.056, w, 0.455, 0.16);
-    g.box(C.ivory, 0, 3.379, 0.189, w + 0.306, 0.178, 0.424);
-    if (x < -243 && x > -244 && z < -163 && z > -166) {
-      g.box(0x664038, 0, 0.195, 0.103, 1.928, 2.881, 0.13);
-      for (const s of sides) {
-        g.box(0x804c40, s * 0.427, 0.216, 0.181, 0.837, 2.438, 0.094);
-        g.box(aluminium, s * 0.086, 1.108, 0.264, 0.024, 0.534, 0.061);
-      }
-      lights(g, 0, 2.668, 0.217, 1.731, 0.336, { frame: iron, rows: [1] });
-      stoop(g, model, 2.635, 0, 0.584, 0.231, 1);
-    } else if (w > 4.25) {
-      const n = Math.round(w / 3.571);
-      for (let i = 0; i < n; i++) {
-        const u = ((i + 0.5 - n / 2) * w) / n;
-        bay(g, u, 0.51, 0.013, w / n, 2.849, 1.684, 1.664, 0.565, wall, {
-          pane: C.deep,
-          frame: C.ivory,
-          cols: 3,
-          rows: [0.759, 1],
-          depth: 0.19,
-          seed: i,
-        });
-        bars(g, u, 1.098, 0.159, 1.592, 1.586, 0.164);
-      }
-      downpipe(g, w / 2 - 0.26, 0.28, 3.366);
     }
   });
 }

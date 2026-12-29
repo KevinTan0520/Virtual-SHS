@@ -138,6 +138,16 @@ async function run(page, touch) {
   await press('Enter');
   await render(page);
   assert.equal(await title(), '念慈楼');
+  await click('#find');
+  await page.fill('#query', '方位');
+  assert.equal(await page.locator('#results button').count(), 9);
+  await press('Enter');
+  await render(page);
+  assert.equal(await title(), '方位 1 · 逸夫楼西门');
+  await click('#prev');
+  assert.equal(await title(), '方位 9 · 宿舍区附楼');
+  await click('#next');
+  assert.equal(await title(), '方位 1 · 逸夫楼西门');
   await press('g');
   await page.fill('#query', '龙门楼');
   await press('Enter');
@@ -312,6 +322,9 @@ async function checkControls(p) {
     ['上中路400号', '南门'],
     ['百色路989号', '北门'],
     ['五人制足球场', '东区球场'],
+    ['方位 1', '方位 1 · 逸夫楼西门'],
+    ['方位 6', '方位 6 · 宿舍 1D 入口'],
+    ['补拍9', '方位 9 · 宿舍区附楼'],
     ['排球场', '排球场'],
   ]) {
     await press('g');

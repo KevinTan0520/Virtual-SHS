@@ -1,15 +1,16 @@
 import { deck, link } from './west-plan.js';
 import { eastField } from './futsal.js';
+import { siteViews } from './site-views.js';
 
 // Ground approaches match the photographs. The overhead view can have its
 // own target; the platform also needs its elevation to avoid spawning below it.
 const approaches = {
   yifu: {
-    walkLook: [95.2, 8.52, 32.99],
-    walkFov: 56,
+    walkLook: siteViews[0].look,
+    walkFov: siteViews[0].fov,
     orbitFov: 40.8,
     fitAspect: 1.44,
-    fly: { eye: [81.7, 27.87, 15.79], look: [104.43, 16.7, 29.63], fov: 45.3, fitAspect: 1.18 },
+    fly: { eye: [91.44, 22.93, 3.85], look: [105.71, 13.694, 29.96], fov: 42.3, fitAspect: 1.26 },
   },
   dorms: {
     walkLook: [-160.4, 7.08, -171],
@@ -357,12 +358,12 @@ export const places = [
     'yifu',
     '逸夫楼',
     '教学',
-    [108.27, 28.08, 25.95],
+    [108.713, 30.78, 22.99],
     [46, 46.7, -1.8],
-    [72.6, 19.69],
+    siteViews[0].walk,
     [119.6, 7.1, 38.12],
     '实验楼 天文台 星象馆 yifu lab',
-    '西门玻璃门头上方是三段斜采光顶。此处按修缮前影像建模，现状待核。',
+    '西门有四根通高方柱，北侧弧翼上方能看到天文圆顶。东南面有五组弧窗。',
     [-16439316],
     {
       walkLook: [94.2, 9.46, 31.5],
@@ -370,7 +371,7 @@ export const places = [
       eye: [51.3, 49.65, 3.27],
       look: [107.72, 9.94, 34.36],
       fov: 65,
-      fly: { eye: [79.85, 32.48, 19.67], look: [103.73, 14.14, 29.89], fov: 65 },
+      fly: { eye: [86.252, 27.47, 12.42], look: [103.73, 12.14, 29.89], fov: 67 },
     },
   ),
   spot(
@@ -722,7 +723,7 @@ export const places = [
     [-199.85, -80.81],
     [-235.51, 7.33, -85.69],
     '念慈湖宿舍 湖边宿舍 外教宿舍楼4 外教宿舍楼5 4号楼 5号楼',
-    '念慈湖北岸的两栋短楼，侧面有小阳台。底图中的 4、5 号和现用楼号尚未核对。',
+    '念慈湖北岸两栋短楼。东栋的弧形阳台上方有同形挑檐，现用楼号待核。',
     [377203968, 377203969],
     {
       eye: [-194.578, 31.11, -59.83],
@@ -822,7 +823,7 @@ export const places = [
   ),
 ];
 export const allPlaces = [axis, whole, ...places];
-export const placeById = new Map(allPlaces.map((p) => [p.id, p]));
+export const placeById = new Map([...allPlaces, ...siteViews].map((p) => [p.id, p]));
 export const byMesh = new Map(places.flatMap((p) => p.codes.map((id) => [String(id), p])));
 export const featured = [
   'campus',
@@ -847,6 +848,19 @@ export const featured = [
 ];
 export function searchPlaces(s, category = '全部') {
   const q = s.toLowerCase().replace(/[\s·]/g, '');
+  // Supplementary photo stations stay out of the ordinary campus pin list.
+  if (q) {
+    const matches = siteViews.filter(
+      (p) =>
+        (category === '全部' || p.kind === category) &&
+        (p.id.startsWith(q) ||
+          p.aliases.startsWith(q) ||
+          p.name.toLowerCase().replace(/[\s·]/g, '').startsWith(q) ||
+          p.subject === q),
+    );
+    if (matches.length && (/^(方位|补拍|survey)/.test(q) || matches.some((p) => p.subject === q)))
+      return matches;
+  }
   const rank = (p) => {
     if (!q) return 1;
     const name = p.name.toLowerCase().replace(/[\s·]/g, '');

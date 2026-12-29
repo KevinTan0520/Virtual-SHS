@@ -7,10 +7,10 @@ import { lights } from './exterior.js';
 export const eave = 13.38,
   crest = 16.79,
   run = 1.034;
-export const plaster = stone(0xf1dfbd),
-  edge = stone(0xe5d4b4),
+export const plaster = stone(0xf5e5b5),
+  edge = stone(0xe9dbb3),
   deck = stone(0x696c6a);
-const tile = pigment(M.REDROOF, 0x963c43),
+const tile = pigment(M.REDROOF, 0xa94750),
   lining = stone(0xd3bd9b),
   seam = metal(0x76353b),
   coping = metal(0xb4b4aa);

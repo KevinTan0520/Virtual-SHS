@@ -1,149 +1,164 @@
-// West portico and stepped skylights. Local +x runs south along the wall,
-// +z points west across the forecourt. The apron meets path 1206310584.
-import { C, glass, metal, stone, tint } from './materials.js';
-import { TAU } from './geo.js';
+// West portico as seen in site view 1. Local +X is south, +Z west.
+import { C, metal, stone, tint } from './materials.js';
+import { TAU, rect, mix } from './geo.js';
 import { inscription } from './architecture.js';
-import { barrier, downlight, entryGlass, lights, stoop } from './exterior.js';
-import { entranceZ, jamb, west } from './yifu-plan.js';
+import { barrier, downlight, entryGlass, lights, plan } from './exterior.js';
+import { entranceZ, west, piers, ramp, entryLevel as level } from './yifu-plan.js';
+import { wall, trim, shade, frame, dark, cap, glassBlue, roof, pier } from './yifu-skin.js';
 
-const ash = stone(0xc1c7c8),
-  frame = metal(0x999d97),
-  rail = metal(0x606971),
-  dark = glass(0x253745),
-  band = stone(0xf4e8c7);
-const half = jamb,
-  base = 4.37,
-  cap = 10.22,
-  depth = 2.26,
-  signs = metal(0xe2ad54);
-const sides = [-1, 1];
+const sides = [-1, 1],
+  rail = metal(0x4d5961),
+  granite = stone(0xcacac3);
+const front = 2.368,
+  underside = 6.16,
+  lintel = 9.025;
 
-// Nine lights across, three tiers, two lights on each return. The name
-// replaces the centre five panes of the middle row (C035, C044, C045).
-function lantern(g) {
-  const dy = (cap - base) / 3;
-  g.box(0x212e39, 0, base, (depth - 3.7) / 2, half * 2 - 0.06, cap - base, depth + 3.65);
-  const skin = (count, pitch, front) => {
-    for (let j = 0; j < 3; j++) {
-      const y = base + dy * j;
-      for (let i = 0; i < count; i++) {
-        if (front && j === 1 && i >= 2 && i <= 6) continue;
-        const v = 0.87 + 0.05 * j + 0.034 * ((i * 3 + j) % 5);
-        g.panel(tint(glass(0x354e69), v), (i + 0.5 - count / 2) * pitch, y, 0, pitch, dy, 0.82);
+// The three broad granite treads turn around the left corner. The far
+// side of the top landing is flush with the head of the ramp.
+function steps(g, model) {
+  for (let j = 0; j < 3; j++) {
+    const r = 0.465 + (2 - j) * 0.354,
+      edge = 2.95 + r;
+    const ring = [
+      [-5.215 - r, -3.553],
+      [5.68, -3.553],
+      [5.68, 2.16],
+      [5.215 + r, 2.16],
+    ];
+    for (const s of [1, -1])
+      for (let i = 0; i <= 8; i++) {
+        const a = (Math.PI * (s === 1 ? i : 8 - i)) / 16;
+        ring.push([s * (5.215 + r * Math.cos(a)), 2.95 + r * Math.sin(a)]);
       }
-      for (let i = 0; i <= count; i++) {
-        if (front && j === 1 && i > 2 && i < 7) continue;
-        g.box(frame, (i - count / 2) * pitch, y, 0.036, 0.072, dy, 0.109);
-      }
+    const y = mix(0.093, level, (j + 1) / 3);
+    g.prism(tint(granite, 0.81), ring, y - 0.16, 0.113);
+    g.prism(granite, ring, y - 0.049, 0.049);
+    model.floors.push({ p: plan(g, ring), y });
+    for (let k = -4; k <= 4; k++) g.panel(0x8d908f, k * 1.16, y - 0.141, edge + 0.005, 0.009, 0.139);
+  }
+  for (let k = -4; k <= 4; k++) g.box(0xacaeaa, k * 1.16, level, -0.024, 0.011, 0.003, 6.816);
+  for (const z of [-1.87, -0.67, 0.53, 1.73, 2.93]) g.box(0xafaead, 0, level, z, 10.923, 0.003, 0.009);
+  g.box(0x4a4b45, 0, level + 0.004, -2.561, 6.045, 0.018, 1.201);
+}
+
+function accessRamp(g, model) {
+  const { landing: a, end: b, back: l, front: r } = ramp;
+  const mat = metal(0xb5bdc0);
+  const h = (x) => mix(level, 0.095, (x - a) / (b - a));
+  const flight = plan(g, [
+    [b, l],
+    [a, l],
+  ]);
+  model.floors.push({ p: plan(g, rect(a, l, b, r)), flight, base: h(b), y: level });
+  g.face(granite, [a, h(a), l], [a, h(a), r], [b, h(b), r], [b, h(b), l]);
+  for (const z of [l, r]) {
+    const x = z === r ? a : b,
+      u = z === r ? b : a;
+    g.face(shade, [x, 0.038, z], [u, 0.038, z], [u, h(u), z], [x, h(x), z]);
+    for (const v of [0.142, 0.409, 0.686, 0.942])
+      g.beam(mat, [a, level + v, z], [b, h(b) + v, z], v > 0.8 ? 0.035 : 0.021, 7);
+    for (let i = 0; i <= 6; i++) {
+      const p = mix(a, b, i / 6);
+      g.post(mat, p, h(p) - 0.032, z, 0.027, 0.981, 7);
+      g.post(rail, p, h(p) - 0.013, z, 0.066, 0.056, 8);
     }
-    for (let j = 0; j <= 3; j++)
-      g.box(frame, 0, base + j * dy - 0.035, 0.043, pitch * count + 0.079, 0.07, 0.116);
-  };
-  g.frame(0, depth, 0, () => skin(9, (2 * half) / 9, true));
-  for (const s of sides) g.frame(s * half, depth / 2, (-s * Math.PI) / 2, () => skin(2, depth / 2, false));
-
-  const centre = (base + cap) / 2;
-  g.box(stone(0xf4f1e7), 0, base + dy + 0.04, depth + 0.013, (10 * half) / 9 - 0.08, dy - 0.08, 0.068);
-  inscription(g, '逸夫楼', 0, centre - 0.012, depth + 0.058, 1.045, false, signs, 1.52, 0.079);
-  g.box(ash, 0, cap, depth - 0.061, 10.48, 0.19, 0.381);
-  g.box(rail, 0, cap + 0.187, depth - 0.053, 10.56, 0.051, 0.397);
+    barrier(g, model, (a + b) / 2, z, b - a, 0.052, 1.52);
+  }
+  for (let j = 0; j < 10; j++) {
+    const x = mix(a, b, (j + 0.5) / 10);
+    g.box(0xa2a29b, x, h(x), (r + l) / 2, 0.015, 0.003, r - l);
+  }
 }
 
 function portico(g, model) {
-  const level = 0.542;
-  // Ceiling and recessed lights span the whole return to the back wall.
-  g.box(ash, 0, 4.12, -0.62, 10.38, 0.251, 5.932);
-  g.box(0x737675, 0, 4.085, -0.62, 10.21, 0.04, 5.74);
-  for (let i = -4; i <= 4; i++) {
-    for (let j = -2; j <= 2; j++) {
-      const x = i * 1.125,
-        z = j * 1.132 - 0.61;
-      g.box(0xc7c8bf, x, 4.052, z, 1.092, 0.04, 1.095);
-      if (!(i % 2) && j % 2 === 0) downlight(g, x, 4.051, z, 0.147);
-    }
+  steps(g, model);
+  accessRamp(g, model);
+  // Four full-height blades stand free of the recessed double-height
+  // glazing. The southern aisle runs behind the last two supports.
+  for (const [i, x] of piers.entries()) {
+    const w = i === 0 || i === 3 ? 0.725 : 0.802;
+    pier(g, x, level, front, w, lintel - level + 0.196, 1.011);
+    barrier(g, model, x, front, w, 1.011, lintel);
   }
-  for (const s of sides) {
-    const x = s * (half + 0.53);
-    g.box(ash, x, 0.069, -1.4, 1.093, 8.946, 4.47);
-    g.box(C.grey, x, 0.054, -1.4, 1.148, level + 0.096, 4.514);
-    g.box(metal(0xb5b8b4), x, 9.015, -1.4, 1.164, 0.085, 4.55);
-    barrier(g, model, x, -1.4, 1.15, 4.54);
-    // Small wall plaques face the portico, no conjectural lettering.
-    g.box(metal(0x74583c), s * 4.23, 1.998, -3.511, 0.524, 0.396, 0.05);
-    g.panel(metal(0xaa8359), s * 4.23, 2.035, -3.48, 0.465, 0.32);
+  for (const [i, x] of piers.slice(0, 3).entries()) {
+    const pitch = piers[i + 1] - x,
+      mid = x + pitch / 2;
+    g.box(wall, mid, underside, 0.157, pitch, lintel - underside, 4.942);
+    // Shadow groove above the lintel and a fine drip edge.
+    g.box(shade, mid, underside + 0.219, 2.635, pitch - 0.71, 0.102, 0.029);
+    g.box(trim, mid, underside + 0.334, 2.686, pitch - 0.707, lintel - underside - 0.298, 0.153);
+    g.box(trim, mid, underside, 2.656, pitch - 0.703, 0.212, 0.078);
+    g.box(roof, mid, lintel + 0.014, 0.026, pitch - 0.644, 0.035, 4.805);
   }
-  entryGlass(g, 0, level, -3.497, 7.31, 3.376, {
-    pairs: 4,
-    frame: metal(0x879391),
+  g.box(wall, 0, underside, -2.946, 10.173, lintel - underside, 1.479);
+  g.box(trim, 0, underside - 0.049, -0.442, 9.931, 0.074, 6.084);
+  for (const x of [-3.336, 0, 3.336])
+    for (const z of [-2.18, 0.774]) downlight(g, x, underside - 0.052, z, 0.094);
+  // Letters stand proud of the plaster and cast their own shadow.
+  inscription(g, '逸夫樓', 0, 7.918, 2.766, 0.764, false, metal(0x493c2e), 1.269, 0.085);
+  entryGlass(g, 0, level, -3.497, 6.541, 3.067, {
+    pairs: 3,
+    sidelights: 0.694,
+    frame,
     pane: dark,
-    transom: 0.688,
+    transom: 0.733,
   });
-  stoop(g, model, 10.08, -3.55, 2.49, level, 3, 0.362, true, stone(0xbdb4a7));
-  for (let i = -3; i <= 3; i++) g.box(stone(0x968d81), i * 1.27, level, -0.48, 0.014, 0.005, 5.905);
-  g.box(0x645951, 0, level + 0.004, -2.581, 6.88, 0.022, 1.133);
+  lights(g, 0, 4.373, -3.497, 6.55, 1.263, { cols: 6, rows: [1], pane: dark, frame, solid: true });
+  for (const s of sides) {
+    g.box(metal(0x967642), s * 3.715, 1.917, -3.513, 0.453, 0.331, 0.058);
+    for (let i = 0; i < 3; i++) g.panel(0x5c4827, s * 3.715, 1.982 + i * 0.077, -3.474, 0.337, 0.017);
+    g.box(0x635e55, s * 3.722, 2.693, -3.46, 0.091, 0.162, 0.121);
+    g.box(wall, s * 5.104, 0.097, -1.774, 0.282, 8.883, 3.673);
+    barrier(g, model, s * 5.104, -1.774, 0.282, 3.673);
+  }
 }
 
-// Three distinct sloping lights with opaque ends, a clerestory and an
-// exposed frame on each riser. The beams stand clear of the glass.
-function roofLights(g) {
-  const w = 10.21;
-  for (let j = 0; j < 3; j++) {
-    const front = depth - j * 3.586,
-      back = front - 3.586;
-    const bottom = cap + 0.18 + j * 3.088,
-      top = bottom + 1.878;
-    const p = (x, f, h = 0) => [x, bottom + f * (top - bottom) + h, front + f * (back - front)];
-    g.box(band, 0, 8.58, (front + back) / 2 - 0.051, w - 0.102, bottom - 8.58, front - back - 0.09);
-    g.box(ash, 0, bottom - 0.135, front, w + 0.206, 0.167, 0.168);
-    for (const s of sides) {
-      const x = (s * w) / 2;
-      g.face(band, p(x, s < 0 ? 0 : 1), p(x, s < 0 ? 1 : 0), [x, bottom, back]);
-      g.box(ash, s * (w / 2 + 0.212), 8.57, back + 0.098, 0.504, top - 8.57 + 0.575, 0.575);
-      g.box(ash, s * (w / 2 + 0.212), top + 0.053, back - 1.718, 0.492, 0.521, 3.618);
-    }
-    for (let i = 0; i < 12; i++) {
-      const x = ((i - 6) * w) / 12,
-        u = x + w / 12;
-      g.face(tint(glass(0x6a8089), 0.86 + (i % 4) * 0.051), p(x, 0), p(u, 0), p(u, 1), p(x, 1));
-      g.beam(frame, p(x, 0, 0.038), p(x, 1, 0.038), 0.045, 5);
-    }
-    for (const f of [0.33, 0.66, 1]) g.beam(rail, p(-w / 2, f, 0.01), p(w / 2, f, 0.01), 0.034, 4);
-    for (const s of sides) g.beam(ash, p((s * w) / 2, 0, 0.035), p((s * w) / 2, 1, 0.035), 0.147, 4);
-    g.box(ash, 0, top + 0.016, back + 0.119, w + 0.929, 0.565, 0.608);
-    g.box(ash, 0, top + 0.09, back + 0.111, 0.418, 1.17, 0.45);
-    lights(g, 0, top + 0.518, back + 0.075, w, 0.626, {
-      cols: 14,
-      rows: [1],
-      pane: dark,
-      frame: C.trim,
-      bar: 0.045,
+// Above the entrance the new stepped facade has a large relief on each
+// side of three narrower vertical panels. No glazed tiers show in view 1.
+function steppedWall(g) {
+  const face = -1.631,
+    y = 8.86;
+  // Leave the tops of all three high windows visible above the relief.
+  g.box(wall, 0, y, face - 1.851, 10.415, 5.127, 3.721);
+  g.box(roof, 0, 13.961, face - 1.953, 10.184, 0.051, 3.665);
+  for (const x of piers) {
+    const h = Math.abs(x) < 2 ? 5.431 : 5.297;
+    pier(g, x, y, face + 0.111, 0.467, h, 0.637);
+  }
+  for (const s of sides) {
+    g.box(trim, s * 3.318, 10.488, face + 0.067, 1.594, 2.982, 0.179);
+    g.box(wall, s * 3.318, 8.92, face + 0.025, 2.361, 0.466, 0.168);
+    g.frame(s * 5.206, face - 1.712, (-s * Math.PI) / 2, () => {
+      lights(g, 0, 10.475, 0.028, 1.976, 2.033, {
+        cols: 2,
+        rows: [0.712, 1],
+        frame,
+        pane: glassBlue,
+        solid: true,
+      });
+      g.box(trim, 0, 10.383, 0.092, 2.032, 0.106, 0.239);
+      g.box(0x4a5c6d, 0, 8.957, 0.047, 1.976, 1.421, 0.083);
     });
   }
-  g.box(ash, 0, 19.603, -9.526, w + 0.911, 0.52, 2.114);
-  // Open rectangle above the highest sawtooth.
-  for (const s of sides) {
-    g.box(ash, s * 5.32, 19.18, -10.218, 0.526, 2.07, 0.524);
-    g.box(ash, s * 5.32, 20.836, -7.32, 0.485, 0.524, 6.29);
-    g.box(ash, s * 5.32, 15.86, -4.358, 0.523, 5.37, 0.502);
-  }
-  for (const z of [-4.36, -10.22]) g.box(ash, 0, 20.8, z, 10.59, 0.57, 0.521);
-  g.box(ash, 0, 20.833, -7.3, 0.321, 0.524, 5.86);
+  g.box(wall, 0, 9.302, face + 0.115, 3.461, 4.807, 0.366);
+  for (const x of [-0.848, 0, 0.848]) g.box(trim, x, 10.438, face + 0.36, 0.708, 3.083, 0.158);
+  for (const s of sides) g.box(shade, s * 3.301, 8.964, face - 0.129, 0.936, 0.886, 0.586);
 }
 
 function observatory(g) {
   const radius = 3.68,
-    y = 22.032;
-  g.post(C.grey, 0, 19.244, 0, 4.056, 0.39, 48);
-  g.post(ash, 0, 19.63, 0, 3.629, 2.095, 48);
+    y = 17.667;
+  g.post(C.grey, 0, 15.773, 0, 4.056, 1.145, 48);
+  g.post(wall, 0, 16.84, 0, 3.629, 0.561, 48);
   for (let i = 0; i < 20; i++) {
     g.frame(0, 0, (TAU * i) / 20, () => {
-      g.box(rail, 0, 20.08, 3.608, 0.791, 0.659, 0.166);
-      for (let j = 0; j < 4; j++) g.box(frame, 0, 20.144 + j * 0.144, 3.713, 0.792, 0.061, 0.114);
+      g.box(rail, 0, 16.994, 3.608, 0.791, 0.326, 0.166);
+      for (let j = 0; j < 4; j++) g.box(frame, 0, 17.016 + j * 0.075, 3.713, 0.792, 0.027, 0.114);
     });
   }
-  g.post(rail, 0, 21.672, 0, radius + 0.17, 0.296, 48);
-  g.post(frame, 0, 21.965, 0, radius + 0.205, 0.114, 48);
-  g.ellipsoid(metal(0x9ca9b4), 0, y, 0, radius, radius, radius, 48, 16, 0, null, true);
+  g.post(rail, 0, 17.314, 0, radius + 0.17, 0.296, 48);
+  g.post(cap, 0, 17.605, 0, radius + 0.205, 0.114, 48);
+  g.ellipsoid(metal(0x596778), 0, y, 0, radius, radius, radius, 48, 16, 0, null, true);
   // Raised shutter runs over the crown on two parallel tracks.
   const sweep = (x, angle, r) => [x, y + Math.cos(angle) * r, Math.sin(angle) * r];
   for (let i = 0; i < 24; i++)
@@ -158,12 +173,12 @@ function observatory(g) {
       const a = (j * Math.PI) / 32,
         b = a + Math.PI / 32;
       const p = (s, angle, h) => sweep(s * 0.958, angle, radius + h);
-      g.face(metal(0x8396aa), p(-1, a, 0.173), p(-1, b, 0.173), p(1, b, 0.173), p(1, a, 0.173));
+      g.face(metal(0x465668), p(-1, a, 0.173), p(-1, b, 0.173), p(1, b, 0.173), p(1, a, 0.173));
       for (const s of sides) {
         const u = s > 0 ? a : b,
           v = s > 0 ? b : a;
         g.face(rail, p(s, u, -0.19), p(s, u, 0.18), p(s, v, 0.18), p(s, v, -0.19));
-        g.beam(frame, p(s, a, 0.183), p(s, b, 0.183), 0.057, 5);
+        g.beam(cap, p(s, a, 0.183), p(s, b, 0.183), 0.057, 5);
       }
       if (!(j % 4)) g.beam(rail, p(-1, a, 0.175), p(1, a, 0.175), 0.023, 4);
     }
@@ -173,8 +188,7 @@ function observatory(g) {
 export function westEntrance(g, model) {
   g.frame(west, entranceZ, Math.PI / 2, () => {
     portico(g, model);
-    lantern(g);
-    roofLights(g);
-    g.frame(-4.89, -14.42, 0, () => observatory(g));
+    steppedWall(g);
   });
+  g.frame(108.713, 30.78, 0.131, () => observatory(g), 1.417);
 }

@@ -24,7 +24,8 @@ import { art } from './art.js';
 import { music } from './music.js';
 import { yifu } from './modern.js';
 import { dormitory, dormitoryIDs } from './dormitories.js';
-import { activity, annex, lakeside, guestHouse, trackHousing } from './residences.js';
+import { annex } from './brick-annex.js';
+import { activity, lakeside, guestHouse, trackHousing } from './residences.js';
 
 // Entrances and open colonnades define their own walking surfaces while drawing.
 const withAccess = new Map([

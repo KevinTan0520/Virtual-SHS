@@ -1,7 +1,7 @@
 import { campus, clamp, inside, near, within, bounds, dist, mix, TAU } from './geo.js';
 import { axis, whole, places } from './places.js';
 import { Motion, angleDelta } from './movement.js';
-import { mappedBuilding } from './yifu-plan.js';
+import { mappedBuilding } from './residential-site.js';
 
 export const onFoot = (mode) => mode === 'walk' || mode === 'bike';
 const ease = (f) => f * f * f * (10 + f * (6 * f - 15));

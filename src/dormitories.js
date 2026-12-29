@@ -1,10 +1,11 @@
 // Edge numbers refer to data/campus.json. Main court, street and service
 // elevations are intentionally different. Shared walls have no windows.
 import { C, metal, stone } from './materials.js';
-import { lerp } from './geo.js';
+import { lerp, dist, direction } from './geo.js';
 import { lights } from './exterior.js';
 import { downpipe } from './longmen-detail.js';
-import { base, rise, recess, entrance, gallery, roomBay } from './dorm-detail.js';
+import { grillePanel, shortRail } from './dorm-porch.js';
+import { base, rise, recess, entrance, gallery, roomBay, condenser } from './dorm-detail.js';
 import {
   crest,
   eave,
@@ -37,7 +38,7 @@ const wings = {
   },
   1202230010: {
     // 1D, entrance on the dog-leg opposite the swimming hall
-    galleries: { 4: [uniform(5), -1, [2]], 3: [[1], 0], 2: [uniform(6), -1, [2]] },
+    galleries: { 4: [uniform(5), -1, [2]], 3: [[1], 0, [], 'south'], 2: [uniform(6), -1, [2]] },
     rooms: [6, 10, 14, 16, 18, 20, 22, 24, 26, 30],
     ends: [5],
     party: [0, 1],
@@ -58,8 +59,8 @@ const wings = {
     galleries: {
       32: [[0.254, 0.373, 0.373], 0, [0]],
       31: [uniform(2), -1],
-      30: [uniform(2), -1],
-      29: [[1], 0],
+      30: [uniform(2), -1, [], 'landing'],
+      29: [[1], 0, [], 'bend'],
       28: [uniform(3), -1, [1]],
     },
     rooms: [2, 6, 10, 14, 18, 20, 22, 26],
@@ -123,7 +124,13 @@ function eastLink(g, p) {
   const a = lerp(p[0], p[10], 0.191),
     b = lerp(p[2], p[3], 0.803);
   const link = [p[0], p[1], p[2], b, a];
-  g.prism(plaster, link, 0, base + rise);
+  g.prism(plaster, link, 0, base);
+  const w = dist(p[0], a);
+  g.frame(...lerp(p[0], a, 0.5), direction(p[0], a), () => {
+    g.box(plaster, 0, base, -0.007, w, 0.919, 0.204);
+    grillePanel(g, 0, base + 0.917, w - 0.26, rise - 1.11);
+    for (let j = 1; j <= 4; j++) shortRail(g, 0, base + j * rise + 0.986, w - 0.326);
+  });
   for (let j = 1; j < 5; j++) {
     const y = base + j * rise;
     g.prism(edge, link, y - 0.196, 0.21);
@@ -133,7 +140,7 @@ function eastLink(g, p) {
     ]) {
       g.line(plaster, [u, v], y, 0.194, 0.96);
       g.line(C.trim, [u, v], y + 0.956, 0.253, 0.063);
-      g.line(metal(0x727878), [u, v], y + 1.188, 0.04, 0.047);
+      if (u === b) g.line(metal(0x727878), [u, v], y + 1.188, 0.04, 0.047);
     }
   }
   for (const [x, z] of [a, p[0], b, p[2]]) g.box(edge, x, 0.08, z, 0.374, crest, 0.425);
@@ -141,7 +148,36 @@ function eastLink(g, p) {
   return [a, b, p[3], p[4], p[6], p[7], p[8], p[9], p[10]];
 }
 
-function backWall(g, model, w, door, seed) {
+// The end wall in photo 4 has a row of small high lights at the foot
+// of the link, with only a service unit facing the yard on level one.
+function eastEnd(g, w) {
+  g.box(C.foundation, 0, 0.046, 0.032, w, 0.227, 0.149);
+  const frame = metal(0xe4e5dd);
+  const openings = [];
+  for (let j = 0; j < 4; j++) {
+    const y = base + j * rise;
+    for (const x of [-6.98, -2.72, -1.01, 3.357, 5.074]) {
+      const low = j ? 1.054 : 1.711;
+      lights(g, x, y + low, 0.035, j ? 1.236 : 0.853, j ? 1.662 : 0.728, {
+        frame,
+        cols: j ? 2 : 1,
+        rows: j ? [0.764, 1] : [1],
+        pane: C.deep,
+        solid: !j,
+        bar: 0.062,
+      });
+      if (!j) openings.push([x, 1.218]);
+    }
+    for (const h of [0.633, 2.496]) g.panel(0x8d815c, 0, y + h, 0.012, w, 0.017);
+  }
+  condenser(g, -5.667, 1.926, 0.174);
+  g.box(0xb6b3a6, -4.786, 0.204, 0.117, 0.231, 2.408, 0.236);
+  g.box(0xb6b3a6, -5.169, 2.429, 0.117, 0.662, 0.177, 0.233);
+  g.box(0xa7a596, -5.268, 0.048, 0.547, 7.721, 0.274, 1.092);
+  return openings;
+}
+
+function backWall(g, model, w, door, seed, plain) {
   const cuts = [];
   if (door) {
     const x = Math.max(-w / 2 + 1.564, Math.min(w / 2 - 1.564, (door - 0.5) * w));
@@ -159,14 +195,15 @@ function backWall(g, model, w, door, seed) {
         else
           roomBay(g, x, j ? base + j * rise : 0, width, j, {
             narrow: portal || width < 2.32,
-            ac: !portal && width > 2.7,
+            ac: !portal && width > 2.7 && (!plain || j > 0 || (seed === 14 && k === n - 1)),
             height: rise + (j ? 0 : base),
             seed: seed + k,
+            plain,
           });
       }
       openings.push([x, Math.min(1.84, width * 0.538)]);
     }
-    if (!portal) g.box(C.foundation, (a + b) / 2, 0.042, 0.112, b - a, 0.338, 0.137);
+    if (!portal && !plain) g.box(C.foundation, (a + b) / 2, 0.042, 0.112, b - a, 0.338, 0.137);
   }
   for (let j = 1; j < 4; j++) g.box(edge, 0, base + j * rise - 0.117, 0.164, w, 0.061, 0.084);
   return openings;
@@ -221,9 +258,19 @@ export function dormitory(g, d, model) {
   elevations(g, p, top, (i, w, l, r) => {
     if (party.includes(i)) return;
     if (sloping(i)) {
-      const openings = galleries[i]
-        ? gallery(g, model, w, ...galleries[i])
-        : backWall(g, model, w, entries[i], i);
+      const openings =
+        d.id === 1202230009 && i === 8
+          ? eastEnd(g, w)
+          : galleries[i]
+            ? gallery(g, model, w, ...galleries[i])
+            : backWall(
+                g,
+                model,
+                w,
+                entries[i],
+                i,
+                (d.id === 960668927 && i === 14) || (d.id === 1202230007 && i === 4),
+              );
       roofBand(g, w, openings, l, r, !!galleries[i]);
     } else {
       // Close the triangular return at the end of the tiled face.
@@ -235,10 +282,24 @@ export function dormitory(g, d, model) {
           [w / 2 + r, crest, 0.003],
           [-w / 2 + l, crest, 0.003],
         );
-      if (ends.includes(i)) gable(g, w, !!Object.keys(galleries).length);
+      const gap = (d.id === 960668927 && i === 13) || (d.id === 1202230007 && i === 3);
+      if (gap) {
+        // The faces inside the passage are unpierced in photograph 5.
+        g.box(C.greyBlue, 0, 0.067, 0.053, w, 0.586, 0.119);
+        for (let j = 0; j < 4; j++)
+          for (const y of [1.329, 2.945]) g.panel(0x796d4d, 0, y + j * rise, 0.014, w, 0.023);
+      } else if (ends.includes(i)) gable(g, w, !!Object.keys(galleries).length);
       else if (w > 1.32 && w < 3.2) {
         for (let j = 0; j < 4; j++)
           lights(g, 0, base + j * rise + 1.137, 0.035, 0.559, 1.248, { cols: 1, frame: C.trim, seed: j });
+      }
+    }
+    if (d.id === 960668927 && i === 14) {
+      const u = w / 2 - 0.257;
+      g.box(C.ivory, u, 0.425, 0.257, 0.069, eave - 0.506, 0.071);
+      for (const y of [1.132, 3.299, 6.543, 9.768, 12.96]) {
+        g.box(0x838581, u, y, 0.211, 0.087, 0.043, 0.191);
+        g.beam(C.ivory, [u, y - 0.089, 0.257], [u - 0.276, y + 0.087, 0.173], 0.038, 6);
       }
     }
     if (drains.includes(i)) {

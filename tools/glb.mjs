@@ -2,6 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { M, guardHeights } from '../src/materials.js';
 import { campus } from '../src/geo.js';
 import { allPlaces } from '../src/places.js';
+import { siteViews } from '../src/site-views.js';
 import { Navigation } from '../src/navigation.js';
 
 const groups = {
@@ -101,6 +102,7 @@ export function exportGLB(model, path) {
     },
   };
   const navigation = new Navigation(model);
+  doc.extras.siteViews = siteViews.map(({ id, name, eye, look, fov }) => ({ id, name, eye, look, fov }));
   doc.extras.views = allPlaces.map((d) => {
     const { x, y, z, fov } = navigation.stationPose(d, 'orbit');
     return { id: d.id, name: d.name, eye: [x, y, z], look: d.look, fov };

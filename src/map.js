@@ -6,8 +6,8 @@ import { icon, placeIcon } from './icons.js';
 import { umbrellaPoints } from './lawson.js';
 import { eastField, mapFutsal } from './futsal.js';
 import { pavilionFloor, slab } from './lake-bridge.js';
-import { apron, mappedBuilding } from './yifu-plan.js';
-import { approaches } from './residential-site.js';
+import { apron } from './yifu-plan.js';
+import { approaches, mappedBuilding } from './residential-site.js';
 import {
   podium,
   lightwells,

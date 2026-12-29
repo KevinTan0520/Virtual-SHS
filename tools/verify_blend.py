@@ -5,7 +5,9 @@ import bpy
 
 scene=bpy.context.scene
 assert scene.name=='上海中学 · 徐汇校区'
-assert len(bpy.data.cameras)==46
+assert len(bpy.data.cameras)==55
+for index in range(1,10):
+    assert any(camera.name.startswith(f'方位 {index} · ') for camera in bpy.data.cameras)
 assert any(c.name.endswith('· 影视媒体中心') for c in scene.objects if c.type=='CAMERA')
 assert scene.camera.name.endswith('全校总览')
 assert len(scene.collection.children)==9
@@ -28,8 +30,10 @@ for name, identifier in (
     assert {'窗玻璃','金属','墙体与地面'}<={m.name for m in obj.data.materials},name
     assert len(obj.data.polygons)>1200,name
     if name=='逸夫楼':
-        assert 25 < obj.dimensions.z < 27
-    elif name.startswith('宿舍区'):
+        assert 22 < obj.dimensions.z < 24
+    elif name=='宿舍区附楼':
+        assert 5.6 < obj.dimensions.z < 6.6
+    elif name=='宿舍区活动室':
         assert 3 < obj.dimensions.z < 5
     else:
         assert 16 < obj.dimensions.z < 22,name

@@ -1,5 +1,15 @@
 # 更新记录
 
+## 2026-12-29 · 按九个实拍方位更新逸夫楼与宿舍区
+
+[九处实拍方位](docs/residences.md)　·　[前后对照](docs/views/residences-preview.jpg)　·　[从西门出发](index.html?view=survey-1)
+
+逸夫楼采用修缮后的外观。西门重建四柱门廊、深色「逸夫樓」题字、圆角台阶和侧坡道。北面保留深灰色天文圆顶，东南面按两排五组弧窗和首层内退墙重建。
+
+宿舍区细化内院连桥、首层花饰格栅、北排楼间通道、1D 与 3 号楼的不同入口。湖畔东栋补圆弧阳台和挑檐，红砖附楼改为双木门、共用平台和折角窗。
+
+按 **G** 搜索「方位 1」到「方位 9」，点底部左右箭头逐处查看。GLB 收录相机位置，Blender 工程新增九台对应相机。
+
 ## 2026-12-27 · 逸夫楼与宿舍区
 
 [逸夫楼西门](index.html?view=yifu&mode=walk)　·　[宿舍内院](index.html?view=dorms&mode=walk)　·　[3 号楼](index.html?view=dorm3)　·　[外观对照与补拍清单](docs/residences.md)

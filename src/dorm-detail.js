@@ -3,6 +3,7 @@
 import { C, glass, metal, stone, tint } from './materials.js';
 import { bay, downlight, entryGlass, lights, stoop } from './exterior.js';
 import { eave, edge, plaster } from './dorm-roof.js';
+import { galleryEntry, grillePanel, shortRail } from './dorm-porch.js';
 
 const enamel = metal(0xe4e6de),
   grille = metal(0x687374),
@@ -53,9 +54,9 @@ export function condenser(g, x, y, z, s = 1) {
 }
 
 export function roomBay(g, x, y, width, j, options = {}) {
-  const { narrow = false, ac = false, seed = 0, wall = plaster, height = rise } = options;
+  const { narrow = false, ac = false, seed = 0, wall = plaster, height = rise, plain = false } = options;
   const w = Math.min(width * (narrow ? 0.38 : 0.638), narrow ? 0.905 : 2.271);
-  const sill = j === 0 ? 1.268 : 0.927;
+  const sill = j === 0 ? (plain ? 1.346 : 1.268) : 0.927;
   const h = Math.min(1.593, height - sill - 0.146);
   bay(g, x, y, 0.013, width, height, w, h, sill, wall, {
     frame: enamel,
@@ -64,15 +65,22 @@ export function roomBay(g, x, y, width, j, options = {}) {
       if (!narrow && !row && pos === 3) return glass(0x969a93);
       return tint(C.pane, 0.834 + (pos % 5) * 0.069 + row * 0.047);
     },
-    cols: narrow ? 1 : 2,
+    cols: narrow ? 1 : plain ? 3 : 2,
+    upper: narrow ? 1 : 2,
     rows: [0.79, 1],
-    bar: 0.057,
-    stoneSill: edge,
+    bar: plain ? 0.076 : 0.057,
+    stoneSill: plain ? null : edge,
     depth: 0.143,
   });
-  if (j === 0 && !narrow) bars(g, x, y + sill, 0.188, w, h, 0.158, metal(0x858782));
-  if (!narrow) g.box(edge, x, y + sill + h + 0.027, 0.208, w + 0.212, 0.084, 0.277);
-  if (j > 0 && ac) {
+  if (j === 0 && !narrow && !plain) bars(g, x, y + sill, 0.188, w, h, 0.158, metal(0x858782));
+  if (!narrow && !plain) g.box(edge, x, y + sill + h + 0.027, 0.208, w + 0.212, 0.084, 0.277);
+  if (plain) {
+    for (const v of [sill - 0.021, sill + h + 0.012])
+      for (const s of sides)
+        g.panel(0x7e7558, x + (s * (width + w)) / 4, y + v, 0.161, (width - w) / 2, 0.019);
+    if (j === 0) g.box(dado, x, 0.072, 0.153, width, 0.562, 0.032);
+  }
+  if ((j > 0 || plain) && ac) {
     const s = seed % 2 === 1 ? -1 : 1;
     condenser(g, x + s * Math.min(width / 2 - 0.54, w / 2 + 0.36), y + sill - 0.626, 0.173, s);
   }
@@ -122,6 +130,8 @@ function galleryWall(g, x, y, w, seed, landing) {
     const doorW = Math.min(0.985, pitch * 0.345);
     g.panel(0xe9e9e6, door, y, z + 0.029, doorW + 0.095, 2.537);
     g.panel(seed % 3 ? 0x485452 : 0x606960, door, y, z + 0.047, doorW, 2.045);
+    g.panel(0xe0ded0, door, y + 0.033, z + 0.053, doorW - 0.064, 1.975);
+    g.panel(C.deep, door, y + 1.306, z + 0.062, 0.244, 0.329);
     g.panel(0x283f49, door, y + 2.117, z + 0.056, doorW, 0.324);
     g.panel(enamel, door + dir * 0.276, y + 0.954, z + 0.068, 0.142, 0.054);
     lights(g, win, y + 0.924, z + 0.033, pitch * 0.417, 1.609, {
@@ -137,7 +147,7 @@ function galleryWall(g, x, y, w, seed, landing) {
 
 // One bay per structural span. In F099 the upper rail is a short metal
 // extension to an opaque wall. Full-height grilles only enclose level one.
-export function gallery(g, model, w, spans, door, verges = []) {
+export function gallery(g, model, w, spans, door, verges = [], kind = null) {
   let l = -w / 2;
   const openings = [];
   for (const [i, fraction] of spans.entries()) {
@@ -154,21 +164,38 @@ export function gallery(g, model, w, spans, door, verges = []) {
       galleryWall(g, x, y, span, j * 2 + i, landing);
       if (j === 4) continue;
       if (!j && i === door) {
-        g.frame(x, 0, 0, () => entrance(g, model, span - 0.252, !landing));
+        g.frame(x, 0, 0, () =>
+          kind
+            ? galleryEntry(g, model, span - 0.252, base, kind)
+            : entrance(g, model, span - 0.252, !landing),
+        );
         continue;
       }
       const start = j ? y - 0.225 : 0.045;
       g.box(plaster, x, start, -0.062, span - 0.277, y + 0.954 - start, 0.211);
       g.box(edge, x, y + 0.933, -0.062, span - 0.288, 0.065, 0.259);
-      if (j) {
-        bars(g, x, y + 0.99, -0.024, clear, 0.263, 0.167);
-        g.box(grille, x, y + 1.247, -0.024, clear, 0.044, 0.062);
+      const lowRail = !j && kind === 'landing' && i === spans.length - 1;
+      if (j || lowRail) {
+        shortRail(g, x, y + 0.99, clear, lowRail);
+        g.box(tint(edge, 0.848), x, y - 0.246, -0.014, span - 0.325, 0.038, 0.177);
+        if (lowRail) {
+          g.box(0x91453e, x + 0.761, y + 0.697, -1.582, 0.604, 0.735, 0.218);
+          g.box(0xb9584c, x + 0.761, y + 0.729, -1.461, 0.541, 0.668, 0.032);
+        }
       } else {
-        g.box(C.foundation, x, 0.035, -0.022, span - 0.3, 0.283, 0.166);
-        bars(g, x, y + 1, -0.027, clear, rise - 1.214, 0.124);
+        g.box(stone(0x696f71), x, 0.035, -0.022, span - 0.3, 0.215, 0.166);
+        grillePanel(g, x, y + 1, clear, rise - 1.214);
       }
-      g.box(metal(0xb1b4af), x, y + rise - 0.259, -1.113, 0.618, 0.056, 0.267);
-      g.box(C.lamp, x, y + rise - 0.271, -1.113, 0.568, 0.023, 0.221);
+      const ceiling = y + rise - 0.224;
+      downlight(g, x, ceiling, -1.098, 0.177);
+      g.box(tint(C.ivory, 0.88), x, ceiling - 0.062, -1.966, span - 0.228, 0.067, 0.084);
+      if (span > 4.13) {
+        for (const s of sides) {
+          const a = x + s * span * 0.331;
+          g.box(edge, a, ceiling - 0.106, -1.118, 0.146, 0.108, 1.974);
+          g.box(C.ivory, a, ceiling - 0.189, -1.087, 0.077, 0.089, 0.94);
+        }
+      }
     }
     const posts = [i ? l : l + 0.167];
     if (i === spans.length - 1) posts.push(l + span - 0.167);

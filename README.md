@@ -8,13 +8,13 @@
 
 ## 逸夫楼与宿舍区
 
-[同机位前后对照](docs/views/residences-preview.jpg)　·　[逐栋外观与素材缺口](docs/residences.md)　·　[补拍方位图](docs/residence-angles.svg)
+[九个实拍方位与逐栋说明](docs/residences.md)　·　[上版和新版对照](docs/views/residences-preview.jpg)　·　[方位图](docs/residence-angles.svg)
 
-| [逸夫楼西门 · 步行](index.html?view=yifu&mode=walk) | [宿舍 3 号楼 · 鸟瞰](index.html?view=dorm3) |
+| [方位 1 · 逸夫楼西门](index.html?view=survey-1) | [方位 4 · 宿舍内院](index.html?view=survey-4) |
 | --- | --- |
-| [![逸夫楼西侧的弧形低翼、玻璃门头和横排金字](docs/views/yifu-walk.jpg)](docs/views/yifu-comparison.jpg) | [![沿折线转弯的外廊和斜顶嵌窗](docs/views/dorm3-orbit.jpg)](docs/views/dorm-bend-comparison.jpg) |
+| [![西门四柱、深色楼名和右侧坡道](docs/views/yifu-walk.jpg)](docs/views/yifu-comparison.jpg) | [![院内格栅、上层短护栏与尽头连桥](docs/views/dorms-walk.jpg)](docs/views/dorm-court-comparison.jpg) |
 
-按 **G** 搜索「逸夫楼」，按 **1** 走上西门台阶，按 **3** 查看斜采光顶与天文圆顶。搜索「学生宿舍」可到达院内步道。另可直达「3 号楼」「湖畔宿舍」「外教宿舍」和「教师公寓」。按 **T** 隐藏树木可看清被遮挡的窗列。
+按 **G** 搜索「方位」，选中一处后点底部左右箭头依次查看九个位置。也可以直接搜「方位 6」看 1D 的折面雨篷，或搜「方位 9」看红砖附楼。从[逸夫楼西门](index.html?view=yifu&mode=walk)沿正面台阶或右侧坡道走到柱廊下，按 **3** 看[天文圆顶](index.html?view=yifu&mode=fly)。按 **T** 可切换植被。
 
 ## 南北校门与东区球场
 
@@ -74,7 +74,7 @@
 
 模型采用米制坐标，覆盖 56 个建筑轮廓、109 个校内交通要素、中兴湖与念慈湖。轮廓数含分翼、附楼和亭子。主楼群按校方影像分栋建模，西区采用 2024 年西楼投入使用后的布局。保留庭院、退台、架空连廊、岸线、桥面和主要运动场地。
 
-这是非官方模型，以室外漫游为主。校内微地形、多数楼高和背立面含估算。罗森室内陈列和门前伞桌的数量、间距为示意，其他楼宇主要表现外观。逸夫楼采用 2025 年修缮前的外观，湖畔两栋宿舍的现用编号待核。[资料来源与取舍](docs/sources.md)列明各处依据。
+这是非官方模型，以室外漫游为主。校内微地形、多数楼高和背立面含估算。罗森室内陈列和门前伞桌的数量、间距为示意，其他楼宇主要表现外观。逸夫楼西门、北面和东南弧窗按修缮后的现场照片建模。湖畔两栋宿舍的现用编号待核。[资料来源与取舍](docs/sources.md)列明各处依据。
 
 ## 西区步行路线
 
@@ -131,7 +131,7 @@
 
 ## 继续建模
 
-- 在 Blender 中打开 `model/Virtual-SHS.blend`，展开「03 建筑与校门」可按楼名选择，桥亭在「04 桥亭与设施」中。工程内置 46 台相机，对应 44 个地点和 2 个总览视角。按小键盘句点聚焦选中物体，按小键盘 0 查看活动相机。
+- 在 Blender 中打开 `model/Virtual-SHS.blend`，展开「03 建筑与校门」可按楼名选择，桥亭在「04 桥亭与设施」中。工程内置 55 台相机，包含 44 个地点、2 个总览视角及 9 个实拍方位。按小键盘句点聚焦选中物体，按小键盘 0 查看活动相机。
 - 角色和自行车为独立 GLB，导入 Blender 后可单独编辑四肢、车轮、车把、曲柄和脚踏。播放时间轴查看原地循环动作。网页按输入和实际移动距离实时计算动作。
 - `model/Virtual-SHS.glb` 保留米制位置、中文分组、材质、顶点色与共享树木网格。导入后启用材质预览或顶点色。
 - [编辑与重建说明](docs/editing.md)包含单栋楼从 Blender 回写网页、调整场地数据、运行验证和更新整校工程的方法。

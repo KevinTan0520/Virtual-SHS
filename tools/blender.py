@@ -139,7 +139,7 @@ def setup(scene, doc):
     cameras=new_collection('08 观察视角', scene.collection)
     lights=new_collection('09 日光与展示台',scene.collection)
     cameras.hide_render=True
-    for i,v in enumerate(doc['extras']['views']):
+    for i,v in enumerate(doc['extras']['views'] + doc['extras'].get('siteViews', [])):
         data=bpy.data.cameras.new(v['name'])
         data.sensor_fit='VERTICAL'
         data.lens=12/math.tan(math.radians(v['fov'])*.5)

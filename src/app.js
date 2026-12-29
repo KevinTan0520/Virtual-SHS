@@ -6,6 +6,7 @@ import { controls } from './controls.js';
 import { createMini, directory } from './map.js';
 import { clamp, campus, inside } from './geo.js';
 import { axis, whole, places, placeById, byMesh, featured } from './places.js';
+import { siteViews } from './site-views.js';
 import { icon, placeIcon, mountIcons } from './icons.js';
 
 const $ = (s) => document.querySelector(s),
@@ -125,6 +126,11 @@ function toggleTour() {
 }
 function nextStation(delta) {
   interrupt();
+  const photo = siteViews.indexOf(nav.place);
+  if (photo >= 0) {
+    visit(siteViews[(photo + delta + siteViews.length) % siteViews.length]);
+    return;
+  }
   let i = featured.indexOf(nav.place?.id);
   if (i < 0) i = 1;
   visit(placeById.get(featured[(i + delta + featured.length) % featured.length]));
