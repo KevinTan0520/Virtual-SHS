@@ -217,7 +217,8 @@ export function longmenAccess(model) {
   ));
   function landing(local, flight) {
     for (const { half, back, edge, y } of flight) {
-      const p = rect(-half, back, half, edge).map(([x, z]) => local(x, z));
+      // Match the projecting front lip and side edges drawn by steppedBase.
+      const p = rect(-half - 0.03, back, half + 0.03, edge + 0.03).map(([x, z]) => local(x, z));
       model.floors.push({ p: world(p), y });
     }
   }

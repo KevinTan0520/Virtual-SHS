@@ -1,7 +1,9 @@
 """Run in a fresh Blender process against model/Virtual-SHS.blend."""
 from pathlib import Path
+from math import cos, sin
 import sys
 import bpy
+from mathutils import Vector
 
 scene=bpy.context.scene
 assert scene.name=='上海中学 · 徐汇校区'
@@ -92,6 +94,20 @@ for name in ('龙门楼','甄陶楼','中兴楼','西楼A','西楼B','西楼C','
     assert b.type=='MESH' and len(b.data.polygons)>200
     print(name,tuple(round(x,2) for x in b.dimensions))
 assert all(im.packed_file or not im.filepath for im in bpy.data.images)
+
+# Raycast the two former gaps after the GLB has been rebuilt into editable
+# faces. The north landing should be continuous in the saved mesh, too.
+lobby = scene.objects['中兴楼']
+local = lobby.matrix_world.inverted()
+c, s = cos(0.0155), sin(0.0155)
+for i in range(21):
+    for u, v in ((11.91 + i * 0.185, -30.50125), (24.29975, -29.99 + i * 0.27)):
+        x = -93.34 + c * u - s * v
+        z = 58.06 + s * u + c * v
+        start = local @ Vector((x, -z, 0.84))
+        hit, position, _, _ = lobby.ray_cast(start, local.to_3x3() @ Vector((0, 0, -1)))
+        assert hit and abs((lobby.matrix_world @ position).z - 0.549) < 0.0001, (u, v)
+print('Zhongxing: landing continuous at 42 points')
 print('Verified',len(scene.objects),'objects',len(bpy.data.cameras),'cameras')
 if '--render-check' in sys.argv:
     scene.render.resolution_percentage=75

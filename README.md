@@ -6,6 +6,12 @@
 
 双击 **index.html**，用支持 WebGL 2 的浏览器打开。网页已内嵌模型生成程序和场地数据，单独复制这一个文件即可离线漫游。初始视角朝向龙门楼。按 **R** 看完整校区，按 **M** 打开地图，或按 **G** 输入楼名、别名或拼音。
 
+## 中兴楼门厅步行
+
+[从门厅开始第三人称步行](index.html?view=zhongxing-hall&mode=walk&third=1)　·　[查看脚下高度修复对照](docs/views/zhongxing-collision.jpg)
+
+按 **G** 搜索「中兴楼门厅」，按 **1** 进入步行模式，按 **V** 切换人称。从初始方向同时按住 **W** 和 **D**，可以穿过石板平台，走上玻璃栏杆旁的台阶。搜索「中兴楼」仍从湖对岸看主立面。
+
 ## 校园道路与宿舍转角
 
 [道路前后对照](docs/views/roads-comparison.jpg)　·　[宿舍转角前后对照](docs/views/dorm-corner-comparison.jpg)　·　[查看整校路网](docs/campus-plan.svg)

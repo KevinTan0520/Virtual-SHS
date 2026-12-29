@@ -823,7 +823,25 @@ export const places = [
   ),
 ];
 export const allPlaces = [axis, whole, ...places];
-export const placeById = new Map([...allPlaces, ...siteViews].map((p) => [p.id, p]));
+// A direct walk-in view under the crossing beams. Keep the existing lake
+// view and single map pin for the building itself.
+const zhongxingHall = {
+  ...spot(
+    'zhongxing-hall',
+    '中兴楼门厅',
+    '教学',
+    [-78.929, 27.779, 2.18],
+    [-62.7, 7.78, 14.92],
+    [-78.929, 27.779],
+    [-78.14, 2.47, 32.23],
+    '中兴楼北门厅 中兴楼北门 中兴楼入口 中兴门厅 zhongxinglobby',
+    '中兴楼北侧门厅。沿石板平台可到湖侧台阶、无障碍坡道和折返楼梯。',
+  ),
+  walkLook: [-72.213, 1.659, 36.237],
+  walkFov: 82,
+  fly: approaches.zhongxing.fly,
+};
+export const placeById = new Map([...allPlaces, zhongxingHall, ...siteViews].map((p) => [p.id, p]));
 export const byMesh = new Map(places.flatMap((p) => p.codes.map((id) => [String(id), p])));
 export const featured = [
   'campus',
@@ -871,7 +889,7 @@ export function searchPlaces(s, category = '全部') {
     if ((p.aliases + ' ' + p.id).toLowerCase().replace(/[\s·]/g, '').includes(q)) return 2;
     return 0;
   };
-  return allPlaces
+  return (q ? [...allPlaces, zhongxingHall] : allPlaces)
     .filter((p) => (category === '全部' || p.kind === category) && rank(p))
     .sort((a, b) => rank(b) - rank(a));
 }

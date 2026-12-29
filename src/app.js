@@ -203,7 +203,7 @@ function changeStyle(mode) {
   nav.dirty = true;
 }
 function vegetation(show) {
-  nav.walk.trees = show;
+  nav.setTrees(show);
   $('#showTrees').checked = show;
   view?.setPlants(show);
   nav.dirty = true;

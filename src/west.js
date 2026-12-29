@@ -1,4 +1,6 @@
+import { rect } from './geo.js';
 import { C, glass, grass } from './materials.js';
+import { barrier, plan as sitePlan } from './exterior.js';
 import { windowBay, door, facades, roofDeck, trim as cornice } from './architecture.js';
 import {
   chalk,
@@ -144,7 +146,7 @@ function balcony(g, wing) {
   g.box(frame, lip - 0.52, top + 1.49, z1 - 0.55, 0.24, 0.135, 0.173);
 }
 
-function northWing(g) {
+function northWing(g, model) {
   // Main bar of A and the offset stair tower seen beyond the basketball courts.
   const x0 = -420.38,
     x1 = -363.02,
@@ -163,8 +165,10 @@ function northWing(g) {
     [x0, -127.27],
   ];
   g.prism(chalk, shape, 0, top, [], 0x8f9592);
+  model.solid(shape);
   facades(g, shape, (w, x, z) => {
     if (w < 3.82 || (x > -364.1 && z < -136)) return;
+    barrier(g, model, 0, 0.125, w, 0.442);
     classroom(g, w, 6, top / 6);
   });
   g.frame(-359.32, -149.875, -Math.PI / 2, () => {
@@ -180,6 +184,7 @@ function northWing(g) {
     g.box(chalk, -5.98, 19.76, 3.73, 0.55, 4.53, 1.42);
     balustrade(g, [-5.71, 4.34], [8.88, 4.34], 20.34, 20.34, { height: 1.18 });
     g.box(chalk, -0.18, 0.05, 0.51, 17.12, 4.05, 1.08);
+    barrier(g, model, -0.18, 0.51, 17.12, 1.23, 4.1);
     windowBay(g, -0.59, 0.24, 1.12, 15.6, 3.59, { bars: 10, glass: C.deep, frame, sill: false });
   });
   // A corner canopy above the glass doors facing the elevated walk.
@@ -215,6 +220,7 @@ function northWing(g) {
       8.4,
     );
     g.box(chalk, -8.25, deck, 1.8, 0.46, 3.77, 3.87);
+    model.fixture(sitePlan(g, rect(-8.48, -0.135, -8.02, 3.735)), deck + 3.77, deck - 0.1);
   });
   roof(g, x0, -363.3, z0, z1, 1);
   section(g, -380.92, -158.43, -359.4, -154.46, top, 0.22, 0x959c9a);
@@ -232,7 +238,7 @@ function northWing(g) {
   );
 }
 
-function rearBar(g, wing) {
+function rearBar(g, wing, model) {
   const { face, north, south } = bars[wing];
   const rear = -468.65,
     inside = -456.62,
@@ -246,8 +252,10 @@ function rearBar(g, wing) {
     [rear, next],
   ];
   g.prism(chalk, plan, 0, top, [], 0x899193);
+  model.solid(plan);
   facades(g, plan, (w, x, z, i) => {
     if (i === 4 || w < 2.7) return;
+    barrier(g, model, 0, 0.125, w, 0.442);
     if (i === 1) {
       // The gallery is in front of the eastern elevation.
       classroom(g, w, 4, 4.06, 0, 5);
@@ -290,12 +298,13 @@ function rearBar(g, wing) {
   }
 }
 
-export function westWing(g, d) {
+export function westWing(g, d, model) {
   const wing = d.name.slice(-1);
-  if (wing === 'A') return northWing(g);
-  if (wing !== 'E') return rearBar(g, wing);
+  if (wing === 'A') return northWing(g, model);
+  if (wing !== 'E') return rearBar(g, wing, model);
   // Lower southern volume, with the nearly blank stair end beside the track.
   g.prism(chalk, d.p, 0, 20.18, [], 0xa2a39b);
+  model.solid(d.p);
   facades(g, d.p, (w, x, z) => {
     if (w < 3) return;
     if (x > -425 && w < 15) {
@@ -305,6 +314,7 @@ export function westWing(g, d) {
     }
     if (z > 17 && w > 38) {
       const cell = w / 10;
+      barrier(g, model, w / 2 - cell, 0.77, cell * 2, 1.54);
       for (let j = 0; j < 5; j++) {
         const base = j * 4.035;
         for (let k = 0; k < 10; k++) {
@@ -325,6 +335,7 @@ export function westWing(g, d) {
       }
       return;
     }
+    barrier(g, model, 0, 0.125, w, 0.442);
     classroom(g, w, 5, 4.035);
   });
   cornice(g, d.p, 20.15, 0.29, 0.29);

@@ -183,7 +183,17 @@ function lakeFacade(g, model) {
   }
 }
 
-function rearBlock(g) {
+function rearBlock(g, model) {
+  // Window reveals and the projecting fins sit outside the core outline.
+  for (const footprint of [
+    rect(-24.54, -30.5, -24.2, 30.51),
+    rect(-25.11, 3.05, -24.2, 15.27),
+    rect(-24.2, -30.85, -10.05, -30.5),
+    rect(-24.2, 30.51, 9.77, 30.85),
+    rect(9.77, 23.045, 10.05, 30.51),
+    rect(9.77, 23.045, 24.2, 23.26),
+  ])
+    model.fixture(plan(g, footprint));
   // North, west and south. The north storefront takes the eastern half of the ground floor.
   grid(g, -8.665, -30.5, Math.PI, 31.07, 11, 0, 4, { skip: (i, j) => !j && i < 6 });
   grid(g, -24.2, 0, Math.PI / 2, 61.01, 20, 0, 4, { plain: true });
@@ -297,15 +307,29 @@ function terraces(g) {
   });
 }
 
-function atriumDeck(g) {
+function atriumDeck(g, model) {
   // Open rectangular light well. Extend the deck independently of the surveyed
   // ground-floor notch, leaving room for the internal flight seen in S094.
   const hole = rect(-16.703, -7.369, 2.984, 11.892);
   g.prism(white, atrium, terrace - 0.288, 0.288, [hole], paving);
+  model.floors.push({ p: plan(g, court), holes: [plan(g, hole)], y: terrace, overhead: true });
   const guard = [[-14.238, 11.892], hole[2], hole[1], hole[0], hole[3]];
+  for (let j = 1; j < guard.length; j++) {
+    const [a, b] = guard[j - 1],
+      [c, d] = guard[j];
+    model.fixture(
+      plan(
+        g,
+        rect(Math.min(a, c) - 0.094, Math.min(b, d) - 0.094, Math.max(a, c) + 0.094, Math.max(b, d) + 0.094),
+      ),
+      terrace + 1.15,
+      terrace - 0.28,
+    );
+  }
   g.line(trim, guard, terrace, 0.187, 0.091, false, 0.187);
   guardLine(g, guard, terrace + 0.087, rail);
   g.box(white, -8.143, 0.083, 0, 22.743, 0.053, 29.784);
+  model.floors.push({ p: plan(g, rect(-19.5145, -14.892, 3.2285, 14.892)), y: 0.136 });
   for (const [x, z, a, w, n] of [
     [-7.851, 15.589, Math.PI, 23.64, 8],
     [-19.669, 0, -Math.PI / 2, 31.11, 10],
@@ -321,7 +345,13 @@ function atriumDeck(g) {
     });
   }
   g.box(0xb3c667, -7.744, 3.746, 2.913, 23.49, 0.54, 2.473);
+  model.floors.push({ p: plan(g, rect(-19.489, 1.6765, 4.001, 4.1495)), y: level, overhead: true });
   for (const z of [1.698, 4.117]) {
+    for (const [x1, x2] of [
+      [-19.572, -16.548],
+      [-14.296, 4.026],
+    ])
+      model.fixture(plan(g, rect(x1, z - 0.04, x2, z + 0.04)), level + 1.15, level - 0.3);
     g.beam(trim, [-14.296, 5.365, z], [4.026, 5.365, z], 0.039);
     for (let i = 0; i < 55; i++) g.box(white, -14.296 + i * 0.337, 4.281, z, 0.039, 1.079, 0.04);
     g.beam(trim, [-19.572, 5.365, z], [-16.548, 5.365, z], 0.039);
@@ -334,9 +364,22 @@ function atriumDeck(g) {
   ]) {
     const rise = (high - low) / 24,
       run = (b - a) / 24;
+    model.floors.push({
+      p: plan(g, rect(-16.527, a, -14.299, b)),
+      flight: plan(g, [
+        [-15.413, a],
+        [-15.413, b],
+      ]),
+      steps: 24,
+      stairs: true,
+      base: low,
+      y: high,
+      overhead: low === level,
+    });
     for (let k = 0; k < 24; k++)
       g.box(plinth, -15.413, low + (k + 1) * rise - 0.246, a + (k + 0.5) * run, 2.228, 0.246, run + 0.003);
     for (const x of [-16.485, -14.342]) {
+      model.fixture(plan(g, rect(x - 0.064, a, x + 0.064, b)), high + 1.2, low - 0.3);
       balustrade(g, [x, a], [x, b], low, high, rail);
       g.beam(white, [x, low - 0.057, a], [x, high - 0.057, b], 0.126, 5);
     }
@@ -345,7 +388,7 @@ function atriumDeck(g) {
 
 // Loose terrace furniture is placed by group as in S093 / S094. No indoor
 // layout is inferred from the outdoor photographs.
-function studyTerrace(g) {
+function studyTerrace(g, model) {
   const blue = metal(0x34839d),
     dark = metal(0x474444);
   const chair = (x, z, s, color) => {
@@ -358,6 +401,7 @@ function studyTerrace(g) {
   for (let j = 0; j < 5; j++) {
     const x = -12.284 + 3.418 * j,
       z = 13.142;
+    model.fixture(plan(g, rect(x - 0.67, z - 0.94, x + 0.67, z + 0.94)), terrace + 1, terrace - 0.17);
     g.box(blue, x, terrace + 0.746, z, 1.324, 0.061, 0.751);
     for (const s of [-1, 1]) {
       g.box(blue, x + 0.502 * s, terrace, z, 0.061, 0.746, 0.063);
@@ -366,6 +410,7 @@ function studyTerrace(g) {
     }
   }
   g.frame(5.832, 9.683, -0.132, () => {
+    model.fixture(plan(g, rect(-0.83, -1.13, 0.83, 1.13)), terrace + 2.79, terrace - 0.17);
     g.post(dark, 0, terrace, 0, 0.51, 0.072, 12);
     g.post(dark, 0, terrace, 0, 0.061, 2.797, 8);
     g.post(0x635c55, 0, terrace + 0.74, 0, 0.815, 0.058, 12);
@@ -385,13 +430,14 @@ export function zhongxing(g, d, model) {
     g.prism(white, outer, 0, terrace, [atrium], paving);
     g.prism(white, outer, terrace, level, [court], paving);
     g.prism(white, top, frontRoof, level, [], paving);
-    model.solid(plan(g, outer), [plan(g, atrium)]);
+    model.solid(plan(g, outer), [plan(g, atrium)], terrace);
+    model.solid(plan(g, outer), [plan(g, court)], 50, terrace);
     lakeFacade(g, model);
-    rearBlock(g);
+    rearBlock(g, model);
     zhongxingEntry(g, model);
     southStair(g, model);
     terraces(g);
-    atriumDeck(g);
-    studyTerrace(g);
+    atriumDeck(g, model);
+    studyTerrace(g, model);
   });
 }

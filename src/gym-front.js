@@ -1,6 +1,6 @@
 import { C, metal, glass, stone, tint } from './materials.js';
 import { rect, dist, direction, lerp } from './geo.js';
-import { barrier, bay, downlight, entryGlass, lights, stoop } from './exterior.js';
+import { barrier, bay, downlight, entryGlass, lights, plan, stoop } from './exterior.js';
 import { inscription } from './architecture.js';
 
 const bone = stone(0xe8e4d8),
@@ -193,10 +193,13 @@ function forecourt(g, model, a, b, c, inner) {
   frame(a1, b, (span) => {
     g.frame(2.3, -1.24, 0, () => display(g, model));
     for (const v of [-1.99, 1.91]) g.box(rail, v, 8.97, -2.1, 0.151, 0.33, 4.22);
-    g.box(trim, 0, 0.089, 0.311, span, 0.15, 0.61);
+    const depth = 0.616;
+    g.box(trim, 0, 0.089, depth / 2, span, 0.15, depth);
+    model.floors.push({ p: plan(g, rect(-span / 2, 0, span / 2, depth)), y: 0.239 });
   });
   frame(b, tip, (span) => {
     g.box(trim, 0, 0.089, 0.17, span, 0.15, 0.37);
+    model.floors.push({ p: plan(g, rect(-span / 2, -0.015, span / 2, 0.355)), y: 0.239 });
     for (const s of [-1, 1]) {
       const x = (s * span) / 4;
       g.box(0x888d8a, x, 0.377, 0, span / 2 - 0.56, 0.05, 0.062);
@@ -249,6 +252,7 @@ function ribbon(g, model, a, b, n, wall, accent, inset = false) {
       barrier(g, model, u, 0.51, 0.49, 1.19);
     }
     g.box(0x91857a, 0, 0.07, 0.18, width, 0.33, 0.29);
+    barrier(g, model, 0, 0.206, width, 0.444);
     g.box(trim, 0, 8.72, 0.55, width, 0.48, 1.23);
     g.box(bone, 0, 9.2, 0.53, width + 0.07, 0.23, 1.36);
     g.box(0x817b71, 0, 9.417, 0.53, width, 0.083, 1.4);

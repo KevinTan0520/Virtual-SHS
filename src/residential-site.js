@@ -1,6 +1,6 @@
 // Residential building outlines, fixtures, and planting. Door paths are
 // part of the campus partition in tools/roads.mjs.
-import { byID, direction, dist, lerp, transform } from './geo.js';
+import { circle, byID, direction, dist, lerp, transform } from './geo.js';
 import { C, leaf, metal, stone, tint } from './materials.js';
 import { cx, cz, radius, arcAt, eastLine, yifuOutline } from './yifu-plan.js';
 
@@ -63,6 +63,7 @@ export function residentialDetails(model) {
       [145.91, 62.01],
       [156.724, 47.947],
     ]) {
+      model.fixture(circle(x, z, 0.17, 8), 4);
       g.post(stone(0xaaa99f), x, 0.05, z, 0.17, 0.256, 8);
       g.post(metal(0xd2d4cc), x, 0.286, z, 0.071, 3.044, 9, 0.048);
       g.post(0x60706f, x, 3.218, z, 0.077, 0.132, 8, 0.109);

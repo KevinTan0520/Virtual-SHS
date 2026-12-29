@@ -258,8 +258,16 @@ export function water(model) {
     g.frame(...pavilionCenter, pavilionAngle, () => pavilion(g, 0, 0, 2 * columnHalf, bridgeHeight, true));
   });
   model.add('wolong', '卧龙亭', 'site', (g) => {
-    pavilion(g, -42.3, -93.39, 4.54, 0.29, false);
-    inscription(g, '卧龙亭', -42.3, 3.61, -90.84, 0.36, false, C.gold);
+    const x = -42.3,
+      z = -93.39,
+      size = 4.54,
+      level = 0.29;
+    pavilion(g, x, z, size, level, false);
+    const half = (size + 0.51) / 2;
+    model.floors.push({ p: rect(x - half, z - half, x + half, z + half), y: level });
+    for (const u of [-size / 2, size / 2])
+      for (const v of [-size / 2, size / 2]) model.fixture(circle(x + u, z + v, 0.223, 8), level + 3.11);
+    inscription(g, '卧龙亭', x, 3.61, -90.84, 0.36, false, C.gold);
   });
   model.add('lilies', '湖面浮叶', 'site', (g) => {
     for (const [x, z, r] of [

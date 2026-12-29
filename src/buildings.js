@@ -1,4 +1,4 @@
-import { campus, bounds } from './geo.js';
+import { campus, bounds, rect } from './geo.js';
 import { C, stone } from './materials.js';
 import { block, hip, canopy } from './architecture.js';
 import { dining, diningAccess } from './dining.js';
@@ -39,6 +39,7 @@ const withAccess = new Map([
   [1284115121, trackHousing],
   [368388947, gym],
   [368388944, tennis],
+  ...[4, 5, 6, 7, 8].map((n) => [1284115120 + n, westWing]),
   [368388942, natatorium],
   [377203973, primary],
   [960668929, hall],
@@ -56,7 +57,6 @@ const bespoke = new Map([
   [368388943, dining],
   [368378798, longmen],
   [1284115123, badminton],
-  ...[4, 5, 6, 7, 8].map((n) => [1284115120 + n, westWing]),
 ]);
 const names = {
   368378798: '龙门楼',
@@ -85,7 +85,7 @@ const names = {
 export function nameFor(d) {
   return names[d.id] || (dormitoryIDs.includes(d.id) && d.name.length === 2 ? '学生宿舍 ' + d.name : d.name);
 }
-function ancillary(g, d) {
+function ancillary(g, d, model) {
   const b = bounds(d.p);
   switch (d.id) {
     case 368378801:
@@ -93,6 +93,10 @@ function ancillary(g, d) {
       g.box(C.cream, 89.68, 8.74, 100.27, 20.08, 3.91, 28.43);
       g.box(0x868880, 89.68, 12.64, 100.27, 20.44, 0.29, 28.93);
       g.frame(53, 112.87, Math.PI / 2, () => canopy(g, 0, 0.15, 11.27, 2.26, 3.74));
+      for (const s of [-1, 1]) {
+        const z = 112.87 + s * (11.27 / 2 - 0.28);
+        model.fixture(rect(50.74, z - 0.15, 51.04, z + 0.15), 3.74);
+      }
       break;
     case 1197653047:
       block(g, d, { floors: 2, h: 7.76, style: 'stucco', top: false });
@@ -108,6 +112,7 @@ function ancillary(g, d) {
       hip(g, b.x, b.z, 16.2, 66.79, 11.35, 3.67);
       break;
     case 1324963595:
+      model.fixture(rect(-316.005, 22.78, -309.035, 52.1), 3.55);
       for (let i = 0; i < 7; i++)
         g.box(i % 2 ? 0x729aa3 : 0x8badae, -315.52 + i, 0, 37.43, 0.97, 0.48 + i * 0.33, 29.24);
       g.box(0xe1e5df, -311.73, 4.61, 37.27, 8.42, 0.29, 31.29);
@@ -138,7 +143,8 @@ export function buildings(model) {
       });
       // Keep the campus-wide planting seed tied to the survey, then trim
       // trees at the actual porticos after sampling.
-      for (let i = start; i < model.obstacles.length; i++) model.obstacles[i].footprint = d;
+      for (let i = start; i < model.obstacles.length; i++)
+        if (model.obstacles[i].footprint !== null) model.obstacles[i].footprint = d;
       for (let i = firstStep; i < model.floors.length; i++) model.floors[i].footprint = d;
       continue;
     }
@@ -147,7 +153,7 @@ export function buildings(model) {
       model.add(String(d.id), name, 'buildings', (g) => draw(g, model), { sourceId: d.id });
       continue;
     }
-    model.add(String(d.id), name, 'buildings', (g) => (bespoke.get(d.id) ?? ancillary)(g, d), {
+    model.add(String(d.id), name, 'buildings', (g) => (bespoke.get(d.id) ?? ancillary)(g, d, model), {
       sourceId: d.id,
     });
     if ([1276448417].includes(d.id)) continue;

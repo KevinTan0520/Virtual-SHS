@@ -3,6 +3,7 @@ import { rect, TAU, mix, transform, eachEdge, campus } from './geo.js';
 import { south, southBeds } from './south-gate.js';
 import { north, northBeds } from './north-gate.js';
 import { flowers } from './gate-detail.js';
+import { plan } from './exterior.js';
 import { brickTone, gateRear, southGate, northGate } from './paving.js';
 
 function ironGate(g, width, h) {
@@ -97,7 +98,14 @@ export function entrances(model) {
           for (const s of [-1, 1]) {
             g.box(C.warm, s * (size - 1), 0.03, 0, 1.08, 3.35, 1.31);
             g.box(0x5b635e, s * (size - 1), 3.37, 0, 1.2, 0.29, 1.42);
-            g.frame(s * (size - 1), -0.5, -Math.PI / 2, () => ironGate(g, size - 0.93, 2.56));
+            // At No. 100 the path runs just behind the posts. Fold the
+            // open leaves back along the fence to leave that route clear.
+            const angle = id === 'west' ? (s > 0 ? 0 : Math.PI) : -Math.PI / 2;
+            g.frame(s * (size - 1), -0.5, angle, () => {
+              const width = size - 0.93;
+              ironGate(g, width, 2.56);
+              model.fixture(plan(g, rect(0, -0.045, width, 0.08)), 3.2);
+            });
           }
         }
       }),
@@ -110,7 +118,11 @@ export function entrances(model) {
       model.add(id + '-beds', name + '花坛', 'flora', (g) =>
         g.frame(x, z, rot, () => flowers(g, beds, id === 'north')),
       );
-      model.floors.push({ p: rect(0.45 - size, -4.34, size - 0.45, curb).map((p) => local(...p)), y: 0.09 });
+      model.floors.push({
+        p: rect(0.45 - size, -4.34, size - 0.45, curb).map((p) => local(...p)),
+        y: 0.09,
+        gate: true,
+      });
     } else {
       const gap = size - 1.68;
       // The smaller gates have freestanding posts, not gatehouses. The
@@ -119,7 +131,7 @@ export function entrances(model) {
         const u = s * (size - 1);
         model.solid(rect(u - 0.54, -0.655, u + 0.54, 0.655).map((p) => local(...p)));
       }
-      model.floors.push({ p: rect(-gap, -4, gap, 9.4).map((p) => local(...p)), y: 0.09 });
+      model.floors.push({ p: rect(-gap, -4, gap, 9.4).map((p) => local(...p)), y: 0.09, gate: true });
     }
   }
   model.add('wall', '校界与围墙', 'site', (g) => {

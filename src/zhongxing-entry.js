@@ -13,6 +13,13 @@ const paving = stone(0xb8bab9),
   hedge = pigment(M.HEDGE, 0x586848);
 const floor = 0.549,
   soffit = 4.413;
+// The ramp, entrance slab and L-shaped stairs share the same edges.
+const rampEnd = 11.42,
+  porchFront = -32.543,
+  vestibule = -30.498,
+  porchEast = 24.3,
+  stairEdge = 24.896,
+  returnEnd = -22.589;
 
 function planter(g, model, x, z, w, d, base, tall = 0.404) {
   const edge = tall > 0.5 ? paving : 0x493b35;
@@ -134,8 +141,8 @@ function entrance(g, model) {
   // A longitudinal run beside the arrival steps. Its surface and the
   // height calculation for pedestrians use exactly the same two endpoints.
   const l = 5.144,
-    r = 11.42,
-    a = -32.544,
+    r = rampEnd,
+    a = porchFront,
     b = -30.532;
   const points = [
     [l, 0.091, a],
@@ -165,20 +172,31 @@ function entrance(g, model) {
 }
 
 function stairs(g, model) {
-  landing(g, model, 15.59, -25.003, 17.419, 10.99, floor, paving);
-  landing(g, model, 13.544, -31.521, 4.248, 2.033, floor, paving);
-  // A continuous L-shaped nosing around the northeast corner.
-  for (let i = 0; i < 3; i++) {
-    const x = 25.574 - i * 0.339,
-      z = -33.221 + i * 0.339,
-      y = floor - (2 - i) * 0.154;
+  // The top tread, ramp landing and covered lobby form a single slab.
+  // Drawing the same outline we walk on avoids seams at the two returns.
+  const outline = [
+    [6.87, vestibule],
+    [rampEnd, vestibule],
+    [rampEnd, porchFront],
+    [stairEdge, porchFront],
+    [stairEdge, returnEnd],
+    [porchEast, returnEnd],
+    [porchEast, -19.508],
+    [6.87, -19.508],
+  ];
+  g.prism(tint(paving, 0.84), outline, 0.045, floor - 0.045, [], paving);
+  model.floors.push({ p: plan(g, outline), y: floor });
+  for (let j = 1; j <= 2; j++) {
+    const x = stairEdge + j * 0.339,
+      z = porchFront - j * 0.339,
+      y = floor - j * 0.154;
     const p = [
       [15.668, z],
       [x, z],
-      [x, -22.589],
-      [24.3, -22.589],
-      [24.3, -30.498],
-      [15.668, -30.498],
+      [x, returnEnd],
+      [porchEast, returnEnd],
+      [porchEast, vestibule],
+      [15.668, vestibule],
     ];
     g.prism(tint(paving, 0.78), p, y - 0.154, 0.154, [], paving);
     model.floors.push({ p: plan(g, p), y });

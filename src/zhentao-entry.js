@@ -66,6 +66,8 @@ function lobby(g, model) {
   const west = 82.546,
     east = 93.147,
     door = -142.168;
+  // Behind the fixed glazing, the display lobby is closed at both ends.
+  barrier(g, model, (west + east) / 2, (door + back) / 2, east - west, door - back, soffit);
   g.frame((west + east) / 2, door, 0, () => glazing(g, model, east - west, 10, [1, 2, 4, 5, 7, 8]));
   g.frame(west, (back + door) / 2, Math.PI / 2, () => glazing(g, model, door - back, 8, [3, 4]));
   g.box(stone(0xd7d2c6), 87.904, ground - 0.048, -146.541, 10.689, 0.053, 8.791);

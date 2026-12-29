@@ -264,4 +264,9 @@ export class Model {
   solid(p, holes = [], height = 50, base = -Infinity) {
     this.obstacles.push({ p, holes, height, base });
   }
+  // A post, rail, or other fixture inside an already reserved plot.
+  // The collision volume need not change the campus planting mask.
+  fixture(p, height = 50, base = -Infinity) {
+    this.obstacles.push({ p, holes: [], height, base, footprint: null });
+  }
 }

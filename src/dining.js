@@ -403,9 +403,11 @@ export function diningAccess(model) {
   model.solid(hall);
   model.floors.push(
     ...[0, 1, 2].map(entranceStep),
-    { p: balcony, y: upper, stairs: true },
-    { p: turn, y: landing, stairs: true },
-    ...flights,
+    { p: balcony, y: upper, stairs: true, overhead: true },
+    { p: turn, y: landing, stairs: true, overhead: true },
+    west,
+    east,
+    { ...middle, overhead: true },
   );
   for (const s of [-1, 1]) {
     const x = -100 + 15.6 * s;

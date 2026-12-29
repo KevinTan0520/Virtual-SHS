@@ -1,4 +1,4 @@
-import { TAU, campus, eachEdge, along, random, lerp, dist, inside, within, near } from './geo.js';
+import { TAU, circle, campus, eachEdge, along, random, lerp, dist, inside, within, near } from './geo.js';
 import { C, tint, metal } from './materials.js';
 import { WATER_LEVEL, PIER, onRoute } from './terrain.js';
 import { shoreRail, westPath } from './lake-bridge.js';
@@ -206,6 +206,7 @@ export function details(model) {
     18.4,
     lamps,
   );
+  for (const [x, , z] of [...lamps, ...banners]) model.fixture(circle(x, z, 0.205, 8), 4.6);
   model.repeat('lamp', '庭院灯', 'site', (g) => lamp(g, false), lamps);
   model.repeat('banner', '林荫道灯旗', 'site', (g) => lamp(g, true), banners);
   model.repeat('lake-spray', '念慈湖喷泉', 'site', spray, [

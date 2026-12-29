@@ -120,6 +120,14 @@ python -X utf8 tools/extract.py xuhui.osm candidate.json
 
 原始数据查询与估算条件见[资料说明](sources.md)。[楼名轮廓文件](../data/inscriptions.json)已包含所用字形。新增题字时，可在安装了 Noto Serif SC SemiBold 的 Windows 环境更新 [tools/inscriptions.ps1](../tools/inscriptions.ps1) 的字表并在 PowerShell 7 运行。场馆牌匾的字形在生成时经过 [轮廓校正](../tools/clean-inscriptions.mjs)，修复自交笔画在三角剖分后填实的问题。
 
+## 步行和骑行的碰撞检查
+
+用[门厅第三人称视角](../index.html?view=zhongxing-hall&mode=walk&third=1)核对脚下高度。中兴楼北入口的坡道、石板平台和 L 形踏步共用边界。模型标高为 0.549 米。站在接缝上时，两只鞋底应与石板齐平。
+
+- 在 `model.floors` 里登记实际可站立的顶面。实体台阶按最上层踏面取高，只有允许从下方经过的楼板和梯段才设置 `overhead: true`。架空面和地面分别接受落点检查。
+- [通行判断](../src/navigation.js)先确定落脚高度，再检查头顶净空、墙体、栏杆和树干。上下单步高差均不超过 0.32 米。用 `model.fixture` 登记既有地块上的柱脚、器材和护栏时，原有绿化范围保持不变。
+- 运行 `node --test tools/collisions.test.mjs` 检查门厅接缝、实际鞋底与石板高度、斜走、内院楼梯、场地边界、树木开关和各个定位点。改动建筑网格后，再运行 `npm run build`、`npm test` 和 `npm run preview`，复核网页与模型。
+
 ## 场馆校核
 
 在项目根目录运行 `node --test tools/venues.test.mjs`，或用 `npm test` 执行全套测试。修改几何后先运行 `npm run build`，使导出对比读取当前 GLB。专项测试逐格检查体育馆方孔和高窗，校核十一处的独立机位、建筑范围、门廊遮挡、通行面与导出位置缓冲。若楼宇有 Blender 手动回写，测试针对回写后的实际几何。

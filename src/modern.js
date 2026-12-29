@@ -204,6 +204,7 @@ function laboratories(g, d, model) {
         if (!inner && x >= 140.42 && x <= 154.75 && z > 39.61 && z < 60.774) return;
         if (w < 1.1) return;
         const top = inner || last ? high : low;
+        if (!last) barrier(g, model, 0, 0.106, w, 0.396);
         const westReturn = !inner && x < 94 && z > 60 && w > 14;
         const nearEntrance = !inner && x < 96 && z < 55;
         const endWall =

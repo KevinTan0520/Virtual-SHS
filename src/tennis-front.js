@@ -127,6 +127,7 @@ export function tennisFront(g, model) {
   }
   // Low, pale metal gate behind the open base of the screen.
   g.box(wall, 0, 0.05, edge, 7.078, 5.697, 0.153);
+  barrier(g, model, 0, edge + 0.055, 7.078, 0.28);
   for (const u of [-1, 0, 1]) {
     g.box(0x888f90, u * pitch, 0.136, edge + 0.09, pitch - 0.123, 2.592, 0.075);
     for (const s of [-1, 1]) g.box(0xbec3c2, u * pitch + s * 0.529, 0.18, edge + 0.149, 1.018, 2.433, 0.042);

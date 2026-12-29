@@ -7,70 +7,105 @@ export const onFoot = (mode) => mode === 'walk' || mode === 'bike';
 const ease = (f) => f * f * f * (10 + f * (6 * f - 15));
 const heightFor = (mode) => (mode === 'bike' ? 1.57 : 1.64);
 const cap = (f, r) => clamp(f, -r, r);
-const floorKey = (x, z) => Math.floor(x / 10) + ',' + Math.floor(z / 10);
+const cell = (n) => Math.floor(n / 10);
+const emptyCell = { floors: [], blocks: [], trunks: [] };
+const bodyRadius = 0.29;
+const maxStep = 0.32; // same limit up and down; a ledge must be reversible
+const minClearance = 2.07;
+const jointTolerance = 0.00005; // shared edges after Float32 export, in metres
+
+function surfaceHeight(f, x, z) {
+  if (f.flight) {
+    const [[a, b], [c, d]] = f.flight;
+    const u = c - a,
+      v = d - b;
+    const along = clamp(((x - a) * u + (z - b) * v) / (u * u + v * v), 0, 1);
+    // At an exact riser edge use the lower tread after frame transforms.
+    const level = f.steps ? Math.ceil(along * f.steps - 1e-8) / f.steps : along;
+    return mix(f.base, f.y, level);
+  }
+  if (f.ramp) {
+    const [index, a, b] = f.ramp;
+    return mix(f.base ?? 0, f.y, clamp(((index ? z : x) - a) / (b - a), 0, 1));
+  }
+  return f.y;
+}
 
 export class WalkSurface {
   constructor(model) {
-    this.floors = model.floors;
-    this.blocks = model.obstacles.map((o) => ({ ...o, ...bounds(o.p) }));
-    this.trunks = new Map();
+    // Index the full footprint, including the visitor's radius. A step
+    // across a cell boundary must see the same rail or tree on both sides.
+    this.cells = new Map();
     this.trees = true;
-    for (const t of model.trees) {
-      const id = floorKey(t.x, t.z);
-      if (!this.trunks.has(id)) this.trunks.set(id, []);
-      this.trunks.get(id).push(t);
+    const index = (kind, item, l, t, r, b) => {
+      for (let i = cell(l); i <= cell(r); i++)
+        for (let j = cell(t); j <= cell(b); j++) {
+          const key = i + ',' + j;
+          if (!this.cells.has(key)) this.cells.set(key, { floors: [], blocks: [], trunks: [] });
+          this.cells.get(key)[kind].push(item);
+        }
+    };
+    for (const f of model.floors) {
+      if (f.hill) {
+        const [x, z, w, d] = f.hill;
+        index('floors', f, x - w, z - d, x + w, z + d);
+      } else {
+        const { l, t, r, b } = bounds(f.p);
+        index('floors', f, l - jointTolerance, t - jointTolerance, r + jointTolerance, b + jointTolerance);
+      }
+    }
+    for (const o of model.obstacles) {
+      const { l, t, r, b } = bounds(o.p);
+      index('blocks', o, l - bodyRadius, t - bodyRadius, r + bodyRadius, b + bodyRadius);
+    }
+    for (const { x, z, h } of model.trees) {
+      const radius = 0.26 + h * 0.026;
+      index('trunks', { x, z, radius }, x - radius, z - radius, x + radius, z + radius);
     }
   }
-  // NaN represents an impassable point. The bridge supersedes the water collision.
-  floor(x, z, prev = 0, bike = false) {
-    const r = 0.29;
+  cellAt(x, z) {
+    return this.cells.get(cell(x) + ',' + cell(z)) ?? emptyCell;
+  }
+  // Resolve which surface supports the feet before checking the body against
+  // walls. At a step, a planter or guard may be clear only on the higher side.
+  floor(x, z, prev = 0, bike = false, trees = this.trees) {
+    const bin = this.cellAt(x, z);
     let y = 0.087,
+      ceiling = Infinity,
       bridge = false,
       extension = false;
-    for (const o of this.blocks) {
-      if (x < o.l - r || z < o.t - r || x > o.r + r || z > o.b + r) continue;
-      if (prev >= o.height || prev < o.base) continue;
-      if (within(x, z, o, r)) return NaN;
-    }
-    if (this.trees) {
-      for (const dx of [-0.85, 0.85])
-        for (const dz of [-0.85, 0.85]) {
-          for (const t of this.trunks.get(floorKey(x + dx, z + dz)) || []) {
-            if ((x - t.x) ** 2 + (z - t.z) ** 2 < (0.26 + t.h * 0.026) ** 2) return NaN;
-          }
-        }
-    }
-    for (const f of this.floors) {
+    for (const f of bin.floors) {
       if (f.hill) {
         const [u, v, a, b, h] = f.hill;
         const t = ((x - u) / a) ** 2 + ((z - v) / b) ** 2;
         if (t < 1) y = Math.max(y, 0.036 + h * (1 - t) ** 2);
-      } else if (within(x, z, f)) {
-        if (f.stairs && bike) return NaN;
-        if (f.y === 0.09) extension = true;
-        if (f.flight) {
-          const [[a, b], [c, d]] = f.flight;
-          const u = c - a,
-            v = d - b;
-          const along = clamp(((x - a) * u + (z - b) * v) / (u * u + v * v), 0, 1);
-          // At an exact riser edge, use the lower tread even after floating-point transforms.
-          const level = f.steps ? Math.ceil(along * f.steps - 1e-8) / f.steps : along;
-          const rise = mix(f.base, f.y, level);
-          if (Math.abs(prev - rise) < 0.54) y = Math.max(y, rise);
-          else if (rise < prev + 2.07 || f.base < 1) return NaN;
-        } else if (f.ramp) {
-          const [index, a, b] = f.ramp;
-          const rise = mix(f.base ?? 0, f.y, clamp(((index ? z : x) - a) / (b - a), 0, 1));
-          y = Math.max(y, rise);
-        } else if (f.y < 0.9 || prev >= f.y - 0.53) y = Math.max(y, f.y);
-        if (f.bridge) bridge = true;
+        continue;
       }
+      if (!within(x, z, f, jointTolerance)) continue;
+      const top = surfaceHeight(f, x, z);
+      // A solid stair has no lower walking surface. Only explicitly open
+      // decks and suspended flights may be crossed from below.
+      if (f.overhead && top > prev + maxStep) {
+        ceiling = Math.min(ceiling, top);
+        continue;
+      }
+      if (bike && f.stairs) return NaN;
+      if (f.gate) extension = true;
+      if (f.bridge) bridge = true;
+      y = Math.max(y, top);
+    }
+    // Check the air above the destination, including any raised court
+    // below a stair. Testing from the previous foot height is not stable.
+    if (ceiling - y < minClearance) return NaN;
+    for (const o of bin.blocks) {
+      if (y >= o.height || y < o.base) continue;
+      if (within(x, z, o, bodyRadius)) return NaN;
+    }
+    if (trees) {
+      for (const t of bin.trunks) if ((x - t.x) ** 2 + (z - t.z) ** 2 < t.radius ** 2) return NaN;
     }
     if (!extension && (!inside(x, z, campus.boundary) || near(x, z, campus.boundary, 0.39))) return NaN;
     if (!bridge && campus.lakes.some((d) => inside(x, z, d.p) || near(x, z, d.p, 0.48))) return NaN;
-
-    if (x > -410 && x < -316 && z > -66 && z < 100) y = Math.max(0.148, y);
-    if (x > -346 && x < -268 && z > -160 && z < -96) y = Math.max(0.151, y);
     return y;
   }
   nearest(x, z, max = 86, bike = false, level = 0) {
@@ -88,18 +123,58 @@ export class WalkSurface {
     return [0, 0.087, 34];
   }
   fromAbove(x, z, bike) {
-    const floor = this.floors.find((f) => f.overhead && within(x, z, f));
-    return this.nearest(x, z, 86, bike, floor?.y);
+    // In a light well the intermediate landing and the upper terrace
+    // can share a footprint. Pick the visible layer, independent of order.
+    let level = 0;
+    for (const f of this.cellAt(x, z).floors) {
+      if (f.overhead && within(x, z, f, jointTolerance)) level = Math.max(level, surfaceHeight(f, x, z));
+    }
+    return this.nearest(x, z, 86, bike, level);
+  }
+  // Re-enabling vegetation can put a trunk around a stationary visitor.
+  // Try nearby points in order, requiring a clear line on the same level
+  // with only the trees hidden. Never jump across a wall, lake or stair.
+  clearTrunk(p, bike) {
+    const { x, z, ground } = p;
+    if (
+      !this.trees ||
+      Number.isFinite(this.floor(x, z, ground, bike)) ||
+      !Number.isFinite(this.floor(x, z, ground, bike, false))
+    )
+      return;
+    for (let i = 1; i <= 20; i++) {
+      for (let j = 0; j < 32; j++) {
+        const dx = Math.cos((j * TAU) / 32) * 0.1,
+          dz = Math.sin((j * TAU) / 32) * 0.1;
+        const u = x + dx * i,
+          v = z + dz * i;
+        const top = this.floor(u, v, ground, bike);
+        if (!Number.isFinite(top) || Math.abs(top - ground) > 0.1) continue;
+        let k = 1;
+        for (; k < i; k++) {
+          const y = this.floor(x + dx * k, z + dz * k, ground, bike, false);
+          if (!Number.isFinite(y) || Math.abs(y - ground) > 0.1) break;
+        }
+        if (k === i) {
+          Object.assign(p, { x: u, z: v, ground: top });
+          return;
+        }
+      }
+    }
   }
   move(p, dx, dz, heading) {
-    if (!dx && !dz) return;
     const rolling = heading !== undefined;
+    // A restored pose may have retained a lower ground height. Correct it
+    // in place, without granting access to a suspended deck from below.
+    const support = this.floor(p.x, p.z, p.ground, rolling);
+    if (Number.isFinite(support) && support > p.ground + maxStep) p.ground = support;
+    if (!dx && !dz) return;
     const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.16));
     dx /= n;
     dz /= n;
     const attempt = (x, z) => {
       const y = this.floor(x, z, p.ground, rolling);
-      if (!Number.isFinite(y) || y > p.ground + 0.46 || y < p.ground - 0.65) return false;
+      if (!Number.isFinite(y) || Math.abs(y - p.ground) > maxStep) return false;
       if (rolling) {
         const front = this.floor(x + Math.sin(heading) * 0.62, z - Math.cos(heading) * 0.62, y, true);
         if (!Number.isFinite(front) || Math.abs(front - y) > 0.49) return false;
@@ -111,9 +186,12 @@ export class WalkSurface {
     };
     for (let i = 0; i < n; i++) {
       if (attempt(p.x + dx, p.z + dz)) continue;
-      if (rolling) return;
-      if (dx !== 0) attempt(p.x + dx, p.z);
-      if (dz !== 0) attempt(p.x, p.z + dz);
+      if (rolling || dx === 0 || dz === 0) return;
+      // Slide along one axis only. Taking both steps here could bypass
+      // the height limit at a diagonal stair corner.
+      if (Math.abs(dx) >= Math.abs(dz)) {
+        if (!attempt(p.x + dx, p.z)) attempt(p.x, p.z + dz);
+      } else if (!attempt(p.x, p.z + dz)) attempt(p.x + dx, p.z);
     }
   }
 }
@@ -209,6 +287,14 @@ export class Navigation {
     this.settings = { sensitivity: 1, invertX: false, invertY: false, bob: true };
     this.third = false;
     this.showBody = false;
+  }
+  setTrees(show) {
+    this.walk.trees = show;
+    if (show && onFoot(this.mode)) {
+      const p = this.motion?.dest ?? this.pose;
+      this.walk.clearTrunk(p, this.mode === 'bike');
+    }
+    this.dirty = true;
   }
   release() {
     this.held.clear();

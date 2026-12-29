@@ -1,5 +1,5 @@
 import { C, stone, pigment, M, leaf, grass } from './materials.js';
-import { rect, dist, transform, direction, bounds, eachEdge } from './geo.js';
+import { circle, rect, dist, transform, direction, bounds, eachEdge } from './geo.js';
 import {
   chalk,
   deck,
@@ -33,9 +33,9 @@ export function guardedEdge(g, model, points, base = deck) {
   );
 }
 export function stairway(g, model, stairs) {
-  for (const flight of stairs.flights) stairSection(g, model, stairs.width, flight);
+  for (const [i, flight] of stairs.flights.entries()) stairSection(g, model, stairs.width, flight, i > 0);
 }
-function stairSection(g, model, width, [a, b, ground, level, n]) {
+function stairSection(g, model, width, [a, b, ground, level, n], overhead) {
   const angle = direction(b, a) - Math.PI / 2,
     local = transform(...b, angle);
   const length = dist(a, b),
@@ -111,6 +111,7 @@ function stairSection(g, model, width, [a, b, ground, level, n]) {
     base: ground,
     flight: [a, b],
     stairs: true,
+    overhead,
     steps: n,
   });
 }
@@ -147,10 +148,13 @@ function benchBeds(g, model) {
     [-445.64, -47.56, 9.88, 13.72],
     [-439.54, -4.24, 17.78, 9.24],
   ]) {
-    section(g, x - w / 2, z - d / 2, x + w / 2, z + d / 2, deck, 0.16, grass(0x89a066));
+    const bed = [x - w / 2, z - d / 2, x + w / 2, z + d / 2];
+    section(g, ...bed, deck, 0.16, grass(0x89a066));
+    model.floors.push({ p: rect(...bed), y: deck + 0.16, overhead: true });
     for (let j = 0; j < 7; j++)
       g.box(C.path, x + w * 0.18, deck + 0.161, z + (j - 3) * 1.02, 1.27, 0.026, 0.41);
     for (const k of [-1, 1]) {
+      model.fixture(circle(x + k * w * 0.32, z - d * 0.38, 0.09, 8), deck + 0.8, deck - 0.25);
       g.post(frame, x + k * w * 0.32, deck, z - d * 0.38, 0.072, 0.68, 7);
       g.post(C.lamp, x + k * w * 0.32, deck + 0.68, z - d * 0.38, 0.081, 0.078, 7);
     }

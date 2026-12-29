@@ -220,6 +220,7 @@ export function badminton(g) {
 }
 export function badmintonAccess(model) {
   for (const p of [hallBase, eastWall, entryCore]) model.solid(p);
+  model.floors.push({ p: rect(baseWall, -109.77 - 3.27, baseWall + 2.09, -109.77 + 3.27), y: 0.212 });
   model.solid(rect(baseWall, -113.45, link.west, -83.55), [], 9.21, 3.42);
   model.solid(eastBay, [], 9.21, 3.42);
   model.solid(rect(-396.84, -96.36, -395.86, -89.55), [], 8.2, 3.98);

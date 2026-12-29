@@ -1,8 +1,8 @@
 // Edge numbers refer to data/campus.json. Main court, street and service
 // elevations are intentionally different. Shared walls have no windows.
 import { C, metal, stone } from './materials.js';
-import { byID } from './geo.js';
-import { lights } from './exterior.js';
+import { byID, rect } from './geo.js';
+import { lights, plan } from './exterior.js';
 import { downpipe } from './longmen-detail.js';
 import { base, rise, recess, entrance, gallery, roomBay, condenser } from './dorm-detail.js';
 import {
@@ -138,7 +138,7 @@ function joinEastRoof(g, id, top) {
 
 // One vertical bay grid for the courtyard windows and the tiled storey.
 // On the ground floor the smaller high lights leave a service wall below.
-function eastEnd(g, w) {
+function eastEnd(g, model, w) {
   const count = Math.round(w / 3.38),
     width = w / count,
     frame = metal(0xe4e5dd),
@@ -162,7 +162,15 @@ function eastEnd(g, w) {
   condenser(g, service, 1.926, 0.174);
   g.box(0xb6b3a6, service + 0.881, 0.204, 0.117, 0.231, 2.408, 0.236);
   g.box(0xb6b3a6, service + 0.498, 2.429, 0.117, 0.662, 0.177, 0.233);
-  g.box(0xa7a596, service + 0.399, 0.048, 0.547, 7.721, 0.274, 1.092);
+  const x = service + 0.399,
+    depth = 1.092,
+    slabWidth = 7.721;
+  g.box(0xa7a596, x, 0.048, 0.547, slabWidth, 0.274, depth);
+  model.floors.push({
+    p: plan(g, rect(x - slabWidth / 2, 0.001, x + slabWidth / 2, 0.001 + depth)),
+    y: 0.322,
+  });
+  model.solid(plan(g, rect(service - 0.42, 0.12, service + 0.49, 0.597)), [], 2.5);
   return openings;
 }
 
@@ -254,7 +262,7 @@ export function dormitory(g, d, model) {
     if (sloping(i)) {
       const openings =
         d.id === 1202230009 && i === 9
-          ? eastEnd(g, w)
+          ? eastEnd(g, model, w)
           : galleries[i]
             ? gallery(g, model, w, ...galleries[i])
             : backWall(

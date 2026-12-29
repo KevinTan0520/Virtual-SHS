@@ -1,6 +1,7 @@
 import { C, pigment, M, metal } from './materials.js';
 import { TAU, circle, rect, mix, transform } from './geo.js';
 import { railing } from './architecture.js';
+import { plan } from './exterior.js';
 import { futsal } from './futsal.js';
 
 const white = 0xf5efe0,
@@ -25,13 +26,16 @@ function outline(g, x, z, w, d, t = 0.108, y = 0.162) {
     stripe(g, x + (s * w) / 2, z, t, d, y);
   }
 }
-function goal(g, x, z, w = 7.32, h = 2.44) {
+function goal(g, model, x, z, w = 7.32, h = 2.44) {
   g.frame(x, z, 0, () => {
     for (const s of [-1, 1]) {
-      g.post(white, s * w * 0.5, 0.15, 0, 0.065, h, 8);
+      const u = s * w * 0.5;
+      model.fixture(plan(g, rect(u - 0.065, -0.065, u + 0.065, 1.72)), h + 0.15);
+      g.post(white, u, 0.15, 0, 0.065, h, 8);
       g.beam(white, [(s * w) / 2, 0.14, 1.72], [(s * w) / 2, h + 0.15, 0.41], 0.052, 6);
       g.beam(white, [(s * w) / 2, h + 0.15, 0], [(s * w) / 2, h + 0.15, 0.41], 0.048, 6);
     }
+    model.fixture(plan(g, rect(-w / 2, 0.41, w / 2, 1.73)), h + 0.15);
     g.box(white, 0, h + 0.11, 0, w + 0.11, 0.11, 0.12);
     const rows = Math.ceil(h / 0.19),
       cols = Math.ceil(w / 0.195);
@@ -43,7 +47,7 @@ function goal(g, x, z, w = 7.32, h = 2.44) {
     }
   });
 }
-function soccer(g, w, d) {
+function soccer(g, model, w, d) {
   const r = 9.15,
     h = d / 2,
     n = 12;
@@ -66,7 +70,7 @@ function soccer(g, w, d) {
       stripe(g, 0, -5.5, 18.32, 0.136);
       g.flat(white, circle(0, -m, 0.2, 12), 0.168);
       arc(g, 0, -m, r, -Math.PI * 0.79, -Math.PI * 0.21, 0.14);
-      goal(g, 0, 0.06);
+      goal(g, model, 0, 0.06);
       for (const v of [-1, 1]) {
         arc(g, (v * w) / 2, 0, 1.02, v > 0 ? Math.PI : -Math.PI / 2, v > 0 ? 1.5 * Math.PI : 0);
         g.post(white, (v * w) / 2, 0.16, 0, 0.042, 1.42, 6);
@@ -93,7 +97,8 @@ export function trackOutline(r = trackEdge) {
   return stadium(r, track.half).map((p) => site(...p));
 }
 
-function running(g) {
+function running(g, model) {
+  model.floors.push({ p: trackOutline(), y: 0.148 });
   g.frame(track.x, track.z, track.angle, () => {
     const { radius: r, half, lane } = track,
       outer = r + 8 * lane;
@@ -133,13 +138,14 @@ function running(g) {
       for (const t of [-1, 1]) stripe(g, t * 20.64, s * 61.5, 6.27, 3.83, 0.14, 0xe3bb85);
       stripe(g, 0, s * 61.5, 24, 0.092, 0.144);
       if (s < 0) {
+        model.fixture(plan(g, rect(-3.47, -53.5, 3.47, -49.56)), 0.97);
         g.box(0x3974a3, 0, 0.14, s * 51.53, 6.9, 0.73, 3.88);
         g.box(0x64a7cb, 0, 0.87, s * 51.53, 6.94, 0.1, 3.94);
       }
     }
-    soccer(g, 68, 94.5);
-    for (const z of [-34, -5, 28]) g.frame(-33.68, z, Math.PI / 2, () => goal(g, 0, 0, 3.68, 1.94));
-    for (const z of [-21, 23]) g.frame(33.68, z, -Math.PI / 2, () => goal(g, 0, 0, 3.68, 1.94));
+    soccer(g, model, 68, 94.5);
+    for (const z of [-34, -5, 28]) g.frame(-33.68, z, Math.PI / 2, () => goal(g, model, 0, 0, 3.68, 1.94));
+    for (const z of [-21, 23]) g.frame(33.68, z, -Math.PI / 2, () => goal(g, model, 0, 0, 3.68, 1.94));
   });
 }
 function trackRail(g, model) {
@@ -231,7 +237,8 @@ function basketball(g, row) {
       hoop(g, 0, 0, s !== row, s === row || row > 0);
     });
 }
-function tennisCourt(g) {
+function tennisCourt(g, model) {
+  model.fixture(plan(g, rect(-6.11, -0.058, 6.11, 0.058)), 1.216);
   stripe(g, 0, 0, 13.4, 26.8, 0.144, 0x568ca1);
   outline(g, 0, 0, 10.97, 23.77, 0.085);
   for (const s of [-1, 1]) {
@@ -243,19 +250,29 @@ function tennisCourt(g) {
   g.box(white, 0, 1.14, 0, 12.1, 0.076, 0.05);
   for (let j = 0; j < 7; j++) g.box(C.dark, 0, 0.24 + j * 0.128, 0, 12.1, 0.022, 0.023);
 }
-function net(g, p, height = 3.05) {
-  railing(g, p, 0.15, height, 0x407169, true, 4.4);
-  for (let i = 0; i < p.length; i++) {
+function net(g, model, p, height = 3.05) {
+  railing(g, p, 0.15, height, 0x407169, false, 4.4);
+  for (let i = 0; i < p.length - 1; i++) {
     const [x, z] = p[i],
-      [u, v] = p[(i + 1) % p.length],
+      [u, v] = p[i + 1],
       n = Math.ceil(Math.hypot(u - x, v - z) / 0.68);
+    model.fixture(
+      plan(
+        g,
+        rect(Math.min(x, u) - 0.04, Math.min(z, v) - 0.04, Math.max(x, u) + 0.04, Math.max(z, v) + 0.04),
+      ),
+      height + 0.15,
+    );
     for (let j = 0; j < n; j++)
       g.box(0x416f63, mix(x, u, j / n), 0.15, mix(z, v, j / n), 0.022, height, 0.022);
     for (let j = 0; j < 5; j++) g.beam(0x487869, [x, 0.32 + j * 0.56, z], [u, 0.32 + j * 0.56, v], 0.016, 4);
   }
 }
-function pool(g) {
+function pool(g, model) {
   g.frame(-295.85, 55.96, 0.044, () => {
+    // Pool coping and starting blocks share the rotation of the water.
+    model.solid(plan(g, rect(-10.75, -23.63, 10.75, 23.63)));
+    model.floors.push({ p: plan(g, rect(-11.73, -24.3, 11.73, 24.3)), y: 0.1 });
     g.box(0xe1dfcf, 0, 0.04, 0, 23.46, 0.06, 48.6);
     g.box(C.pool, 0, 0.095, 0, 20.41, 0.075, 45.99);
     for (const s of [-1, 1]) {
@@ -288,6 +305,7 @@ function pool(g) {
     [-291.9, 93.5, 4.9],
     [-291.9, 86.81, 3.47],
   ]) {
+    model.solid(circle(x, z, r + 0.21, 36));
     g.post(C.pool, x, 0.09, z, r, 0.062, 28);
     g.strip(white, circle(x, z, r, 36), 0.19, 0.42, true);
   }
@@ -323,13 +341,12 @@ export function sports(model) {
       model.solid(rect(x - 0.045, z - 11.88, x + 0.045, z + 11.88));
     }
   });
-  model.add('track', '西区田径场 · 400 米环道', 'sports', running);
+  model.add('track', '西区田径场 · 400 米环道', 'sports', (g) => running(g, model));
   model.add('track-rail', '田径场边栏与球形柱头', 'sports', (g) => trackRail(g, model));
-  model.add('pool', '室外游泳池', 'sports', pool);
-  model.solid(rect(-306.43, 32.62, -284.93, 79.06));
-  model.solid(circle(-292, 92, 4.8, 20, 8.2));
+  model.add('pool', '室外游泳池', 'sports', (g) => pool(g, model));
   model.add('courts', '篮球场', 'sports', (g) => {
     g.frame(-307, -127.48, 0.012, () => {
+      model.floors.push({ p: plan(g, rect(-37.995, -31.4, 37.995, 31.4)), y: 0.151 });
       g.box(0x899591, 0, 0.047, 0, 75.99, 0.09, 62.8);
       for (let i = -1.5; i <= 1.5; i++)
         for (let j of [-1, 1]) g.frame(i * 18.37, j * 15.58, 0, () => basketball(g, j));
@@ -343,8 +360,32 @@ export function sports(model) {
   model.add('tennis', '室外网球场', 'sports', (g) => {
     g.frame(-421.16, -186.2, 0.009, () => {
       g.box(0x649981, 0, 0.06, 0, 75.4, 0.075, 41.72);
-      for (let i = -2; i <= 2; i++) g.frame(i * 14.63, 0, 0, () => tennisCourt(g));
-      net(g, rect(-37.5, -20.65, 37.5, 20.65), 3.45);
+      model.floors.push({ p: plan(g, rect(-37.7, -20.86, 37.7, 20.86)), y: 0.144 });
+      for (let i = -2; i <= 2; i++) g.frame(i * 14.63, 0, 0, () => tennisCourt(g, model));
+      // Keep the court accessible from the paths to the south and east.
+      // Fence runs and their collision strips share the same two openings.
+      net(
+        g,
+        model,
+        [
+          [1.2, 20.65],
+          [37.5, 20.65],
+          [37.5, 13.7],
+        ],
+        3.45,
+      );
+      net(
+        g,
+        model,
+        [
+          [37.5, 11.3],
+          [37.5, -20.65],
+          [-37.5, -20.65],
+          [-37.5, 20.65],
+          [-1.2, 20.65],
+        ],
+        3.45,
+      );
     });
     g.box(0x729479, -464, 0.043, -185.6, 10.87, 0.1, 42.41);
   });
